@@ -1,13 +1,16 @@
-# Zippto Night Owl: Full Analysis Report
+# Zippto Night Owl: Standalone Analysis Report
 
-## 1. Executive Summary
-- **Core question**: Are late-night orders (00:00-04:00 IST) making or losing money?
-- **Answer**: Losing **Rs 21.52/order** (day earns **Rs 97.17/order**). Only **1 of 16** night stores (`SBEN01`) is profitable.
-- **Recommendation**: Charge the **Rs 25 night fee**, pause night delivery in **Gurugram and Hyderabad**, and keep **Bengaluru and Mumbai** under a 4-week review trigger (~37 orders/store/night).
+- **Live Dashboard:** [https://zippto-night-owl-ixvwsnapptegcjmc6bzhusw.streamlit.app/](https://zippto-night-owl-ixvwsnapptegcjmc6bzhusw.streamlit.app/)
+- **Repository:** [https://github.com/jayasree-subramaniyan/zippto-night-owl](https://github.com/jayasree-subramaniyan/zippto-night-owl)
+
+## Executive Summary
+- **Question:** Are late-night orders (00:00–04:00 IST) making or losing money?
+- **Answer:** **Positive before store cost** (Rs 48.71/order), **negative after store cost** (-Rs 21.52/order vs. Rs 97.17/order by day). Only 1 of 16 night stores (`SBEN01`) is profitable.
+- **Decision:** Charge **Rs 25**; **KEEP Bengaluru**; keep **Mumbai ON PROBATION for 4 weeks**; **PAUSE Gurugram and Hyderabad**.
 
 ---
 
-## 2. Data Quality (M1)
+## M1. Data Quality
 # Data Quality Report
 
 Generated directly from the cleaned SQLite pipeline (`sql/01_clean.sql`).
@@ -26,7 +29,7 @@ Generated directly from the cleaned SQLite pipeline (`sql/01_clean.sql`).
 ## Data Quality Issues & Fixes
 
 ### 1. Duplicate Rows
-- **What it is**: Exact duplicate rows sharing the same `order_id` across order and refund records.
+- **What it is**: Duplicate rows sharing the same `order_id` across order and refund records—1,133 exact raw copies and 2,569 non-exact copies differing in timestamp timezone (775), city spelling (1,022), or both (772).
 - **Rows affected**: 3,702 duplicate rows (3,579 order rows and 123 refund rows).
 - **Fix**: `ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY created_ist)` keeping `rn = 1` in `dedup`.
 - **Why that fix**: Deduplication runs *after* timezone and city standardization so UTC and IST copies of the same order match identically (0 conflicting duplicates remain).
@@ -68,13 +71,12 @@ Generated directly from the cleaned SQLite pipeline (`sql/01_clean.sql`).
 
 ---
 
-## 3. Unit Economics (M2)
-- Night CM0 before fixed store cost: **Rs 48.71/order**; fixed store cost: **Rs 70.23/order**; net CM: **-Rs 21.52/order**.
-- Under the Rs 25 fee scenario at 93.1% retention, keeping all 4 cities loses money, while keeping Bengaluru + Mumbai earns **Rs 66,648** (break-even near **87.4%** retention).
+## M2. Unit Economics
+Are night orders margin-positive? **Yes before fixed store cost (`CM0 = Rs 48.71/order`), no after fixed store cost (`CM = -Rs 21.52/order`).**
 
 ---
 
-## 4. The 12 Business Answers & Queries (M3)
+## M3. The 12 Business Answers & SQL Queries
 # Answer table
 
 Tables are built by `sql/01_clean.sql`. Run `python run.py <data folder>` to reproduce.
@@ -173,47 +175,43 @@ Margin follows the cost sheet formula, which does not deduct refunds. If the ful
 
 ---
 
-## 5. Free-Delivery Experiment Readout (M4)
-- **Primary metric (`all_cm0` per user)**: **-7.47** (`p = 0.0204`).
-- **Night orders / user**: `0.7467` vs `0.6501` (`p = 1.66e-10`).
-- **CUPED variance reduction**: `32.3%` on all orders, `28.7%` on total CM0.
-- **Novelty fade**: Weeks 1-4 lift **+22.4%** -> Weeks 5-8 lift **+7.5%**.
+## M4. Free-Delivery Experiment Readout
+- **Randomisation check:** Free `21,098` vs Control `20,902` (`SRM p = 0.339`); pre-launch orders balance `3.408` vs `3.414` (`p = 0.826`).
+- **Primary metric (`all_cm0` per user):** `-7.47` (`p = 0.0204`).
+- **Novelty fade:** Weeks 1–4 `+22.4%` -> Weeks 5–8 `+7.5%`.
 
 ---
 
-## 6. Interactive Dashboard (M5)
-Live dashboard URL: `<DASHBOARD_URL>`
-
-All 6 core views + Forecast tab are captured in `docs/screenshots/`:
-- `tab1_overview.png`, `tab2_night_pnl.png`, `tab3_stores.png`, `tab4_what_if.png`, `tab5_experiment.png`, `tab6_drilldown.png`.
+## M5. Interactive Dashboard
+Live URL: [https://zippto-night-owl-ixvwsnapptegcjmc6bzhusw.streamlit.app/](https://zippto-night-owl-ixvwsnapptegcjmc6bzhusw.streamlit.app/)
 
 ---
 
-## 7. CFO Decision Memo (M6)
+## M6. CFO Decision Memo
 # CFO Decision Memo: Night Owl (00:00-04:00 IST)
 
-**Decision**: Charge the **Rs 25 night delivery fee** to all users, **pause night delivery in Gurugram and Hyderabad**, and **keep Bengaluru and Mumbai open with a 4-week review**.
+**Decision**: Charge the **Rs 25 night delivery fee** to all users, **keep Bengaluru open**, **put Mumbai on 4-week probation** (pause if orders per store per night stay below its fee break-even, ~37, for 2 consecutive weeks), and **pause night delivery in Gurugram and Hyderabad**.
 
 ## Why (3 Evidence Points)
-1. **Night loses money today**: Night orders lose **Rs 21.52/order** (day earns **Rs 97.17**). Only **1 of 16** night stores is profitable over 8 weeks because fixed store cost is **Rs 70.23/order** against **Rs 48.71** contribution before store cost (`CM0`).
-2. **Free delivery is value-destructive and fading**: Night-order lift fell from **37%** in Week 1 to **0%** in Week 8, and free delivery lowered total `CM0` per assigned user by **Rs 7.47** (`p = 0.020`).
-3. **No daytime habit spillover**: Night adopters did not increase daytime orders relative to non-adopters (`diff = -0.053` orders/user, `p = 0.089`).
+1. **Night loses money today**: Night orders lose **Rs 21.52/order** (day earns **Rs 97.17**). Only **1 of 16** night stores is profitable over 8 weeks because fixed store cost is **Rs 70.23/order** against **Rs 48.71** margin before store cost.
+2. **Free delivery lowers profit and its lift is fading**: Night-order lift fell from **37%** in Week 1 to **0%** in Week 8, and free delivery lowered total margin before store cost per assigned user by **Rs 7.47** (`p-value = 0.020`, meaning this drop is unlikely to be random chance).
+3. **No daytime habit spillover**: Night adopters did not increase daytime orders relative to non-adopters (`diff = -0.053` orders/user, `p-value = 0.089`).
 
 ## Counter-Argument: Does 85.7% Night Repeat Prove a Habit?
-No. Conditioning on users who placed at least one night order selects heavy users; it does not prove causality. The randomized free-delivery lift faded to near zero by Week 8, and adopters showed no daytime order lift.
+No. Conditioning on users who placed at least one night order selects heavy users rather than proving causality. Randomized free-delivery lift faded to near zero by Week 8, and night adopters showed no daytime order lift.
 
-## Key Risks & Mitigations
-- **Thin margin buffer**: Keeping Bengaluru + Mumbai with a Rs 25 fee earns about **Rs 66,648** over 8 weeks at 93.1% volume retention and breaks even near **87.4%** retention.
-- **Unobserved churn & experiment scope**: Closing Gurugram/Hyderabad could lose multi-band customers (untested), and the A/B test measured free delivery vs. Rs 25 fee rather than removing night service.
-- **Refund sensitivity**: The baseline margin formula excludes refunds; deducting full refunds would reduce night margin to **Rs -34.44/order**.
+## Key Risks & Mumbai Probation
+- **Mumbai is near break-even**: At 93.1% volume retention with the Rs 25 fee, Bengaluru earns **Rs 64,473** in Weeks 1-8 (**Rs 21,242** in Weeks 5-8), while Mumbai earns only **Rs 2,174** in Weeks 1-8 and **-Rs 2,862** in Weeks 5-8. Combined BLR+MUM breaks even near **87.4%** retention.
+- **Unobserved churn & experiment scope**: Closing Gurugram/Hyderabad may lose multi-band customers (untested), and the A/B test compared free delivery vs. Rs 25 fee rather than removing night service.
+- **Refund sensitivity**: Baseline margin excludes refunds; deducting full refunds yields **-Rs 34.44/order** at night.
 
-## 4-Week Review Trigger
-Pause any Bengaluru or Mumbai night store whose volume falls below **Rs 25-fee break-even (~37 orders/store/night)** for **2 consecutive weeks**.
+## 4-Week Probation Trigger (Mumbai)
+Pause any Mumbai night store whose volume stays below its **Rs 25-fee break-even (~37 orders/store/night, the volume needed to cover the Rs 2,300 nightly store cost)** for **2 consecutive weeks**.
 
 
 ---
 
-## 8. AI Judgment & Verification (M7)
+## M7. AI Judgment
 # AI Judgment & Verification Notes (DRAFT)
 
 > **DRAFT**: Rewrite in your own voice before final submission.
@@ -238,21 +236,6 @@ Pause any Bengaluru or Mumbai night store whose volume falls below **Rs 25-fee b
 
 ---
 
-## 9. Bonus Analyses
-### A. Day Behaviour (Difference-in-Differences)
-- Night adopters (`8,968`) vs non-adopters (`33,032`): pre-launch day orders `3.454` vs `3.399`, post-launch `3.439` vs `3.437`, change difference **-0.053** (`p = 0.089`). No evidence of daytime habit spillover.
-
-### B. 4-Week Night Demand Forecast
-- Rolling weekly backtest winner: **weekday_avg_4w** (`MAE = 9.95`, `MAPE = 8.23%`).
-- Mean 28-day forecast per store/night (equal 4-store split, free-delivery history):
-  - Bengaluru: **43.25**
-  - Mumbai: **39.45**
-  - Gurugram: **22.92**
-  - Hyderabad: **21.88**
-
----
-
-## 10. Limitations
-- Baseline margin formula excludes refunds (`-Rs 34.44/order` at night if deducted).
-- Experiment tested free delivery vs. Rs 25 fee, not whether night service itself builds retention.
-- What-if and forecast assume control-group proxy behaviour and fully avoidable store fixed costs.
+## Bonus Analyses & Limitations
+- **Day behaviour (DiD):** Adopters (`8,968`) vs non-adopters (`33,032`): change `-0.053` (`p = 0.089`), not causal proof.
+- **4-week forecast:** `weekday_avg_4w` (`MAE = 9.95`, `MAPE = 8.23%`).

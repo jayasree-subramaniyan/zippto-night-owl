@@ -47,6 +47,6 @@ def test_pdf_page_counts():
     memo = pymupdf.open(ROOT / "docs" / "cfo_memo.pdf")
     report = pymupdf.open(ROOT / "docs" / "report.pdf")
     assert len(memo) == 1
-    assert 6 <= len(report) <= 8
+    assert 9 <= len(report) <= 14
     memo.close()
     report.close()
