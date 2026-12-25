@@ -11,6 +11,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
 
+SKIP_NO_DATA = pytest.mark.skipif(
+    not DATA_DIR.exists(), reason="data/ folder not present"
+)
+
+
+@SKIP_NO_DATA
 def test_day_behaviour_expected_values():
     df = run_day_behaviour(DATA_DIR).set_index("metric")
     pre = df.loc["Pre-launch day orders (8w)"]
@@ -29,6 +35,7 @@ def test_day_behaviour_expected_values():
     assert chg["p_value"] == pytest.approx(0.089, abs=0.002)
 
 
+@SKIP_NO_DATA
 def test_forecast_backtest_and_horizon():
     res = run_forecast(DATA_DIR)
     assert res["winner"] == "weekday_avg_4w"

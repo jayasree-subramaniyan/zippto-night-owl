@@ -7,6 +7,9 @@ from analysis.unit_economics import run_unit_economics
 from analysis.experiment import run_experiment
 
 DATA_DIR = pathlib.Path(__file__).resolve().parent.parent / "data"
+pytestmark = pytest.mark.skipif(
+    not DATA_DIR.exists(), reason="data/ folder not present"
+)
 
 
 @pytest.fixture(scope="module")
