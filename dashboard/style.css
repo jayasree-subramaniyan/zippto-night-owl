@@ -4,6 +4,11 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
+/* Reduce empty space above the header */
+.block-container {
+    padding-top: 1.2rem !important;
+}
+
 /* Full-width navy header banner */
 .portal-header {
     background-color: #0B3D6B;

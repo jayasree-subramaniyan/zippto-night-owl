@@ -8,13 +8,13 @@ CITY_ORDER = ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"]
 LAUNCH_START = pd.Timestamp("2026-08-03")
 
 
-def fmt_inr(val):
-    """Format INR with Rs symbol, lakh (L) >= 1 lakh, and no paise."""
+def fmt_inr(val, decimals=2):
+    """Format INR with Rs symbol, lakh (L) >= 1 lakh, and configurable decimals."""
     sign = "-" if val < 0 else ""
     av = abs(val)
     if av >= 100_000:
         return f"{sign}₹{av / 100_000:,.2f} L"
-    return f"{sign}₹{round(av):,}"
+    return f"{sign}₹{av:,.{decimals}f}"
 
 
 def data_period_text(df):
@@ -224,7 +224,7 @@ def night_pnl(df):
         city_cm = night.groupby("city")["cm"].mean()
         worst_city = city_cm.idxmin()
         verdict = (
-            f"Late-night orders are **{status} money**: average CM is "
+            f"Late-night orders are **{status} money**: average margin is "
             f"**{fmt_inr(waterfall['cm'])}/order** (total **{fmt_inr(waterfall['total_cm'])}**), "
             f"with **{worst_city}** weakest at **{fmt_inr(city_cm[worst_city])}/order**."
         )

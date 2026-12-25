@@ -94,6 +94,24 @@ def test_forecast_retained_mumbai_below_breakeven(data):
     assert fc.loc["Mumbai", "retained_status"] == "Fail"
 
 
+def test_filter_combinations_and_stores_ignore_group(data):
+    orders, stores = data
+    # Mumbai only night margin = -9.41
+    mum = m.filter_orders(orders, ["Mumbai"], ["night"], list(range(9, 17)), ["free_delivery", "control"])
+    assert m.overview_kpis(mum)["night"]["margin_per_order"] == pytest.approx(-9.41, abs=0.01)
+
+    # Control only night margin = -8.29
+    ctrl = m.filter_orders(orders, m.CITY_ORDER, ["night"], list(range(9, 17)), ["control"])
+    assert m.overview_kpis(ctrl)["night"]["margin_per_order"] == pytest.approx(-8.29, abs=0.01)
+
+    # Stores tab ignores experiment_group (uses ALL_GROUPS), leaving 1 of 16 profitable
+    st_all_groups = m.store_performance(
+        m.filter_orders(orders, m.CITY_ORDER, m.BAND_ORDER, list(range(9, 17)), ["free_delivery", "control"]),
+        stores,
+    )
+    assert int((st_all_groups["profit"] > 0).sum()) == 1
+
+
 def test_store_performance_and_what_if(data):
     orders, stores = data
     post = m.filter_orders(orders, m.CITY_ORDER, m.BAND_ORDER, list(range(9, 17)), ["free_delivery", "control"])

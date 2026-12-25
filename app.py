@@ -118,11 +118,11 @@ with tabs[0]:
     exp_m = exp_summary.set_index("metric")
     rec_wi = m.what_if_scenario(orders_all, stores_all, **m.recommended_what_if_params(stores_all))
 
-    # 4 Headline Numbers (short labels so zero truncation in 4-col 1366x768)
+    # 4 Headline Numbers
     h1, h2, h3, h4 = st.columns(4)
     h1.metric("Night Margin", fmt_inr(night_band["cm"]), border=True, help="Net revenue minus rider, packaging, and allocated store cost.")
     h2.metric("Profitable Stores", f"{int(st_all['pass_actual'].sum())} / {len(st_all)}", border=True, help="Stores with positive 8-week profit under actual pricing.")
-    h3.metric("Exp. Impact / User", fmt_inr(exp_m.loc["all_cm0", "diff"]), border=True, help=f"Total margin before store cost per user (p = {fmt_p(exp_m.loc['all_cm0', 'p_value'])}).")
+    h3.metric("Free delivery: margin per user", fmt_inr(exp_m.loc["all_cm0", "diff"]), border=True, help=f"Total margin before store cost per user (p = {fmt_p(exp_m.loc['all_cm0', 'p_value'])}).")
     h4.metric("Plan Profit (8w)", fmt_inr(rec_wi["projected_profit"]), border=True, help="Bengaluru + Mumbai at ₹25 fee and 93.1% volume retention.")
 
     # 4-City Decision Table
@@ -217,12 +217,21 @@ with tabs[0]:
 # --- TAB 2: PERFORMANCE ---
 with tabs[1]:
     st.subheader("Night vs. Day Performance")
-    st.write("Night orders have smaller baskets and lose money after fixed store cost, whereas day orders are consistently profitable.")
     if filtered.empty:
         st.warning("No orders match the current filters.")
     else:
         kpis = m.overview_kpis(filtered)
-        st.caption("Night promise is 15 min vs. 10 min for day, so on-time % is not like-for-like.")
+        n_k, d_k = kpis["night"], kpis["day"]
+        if n_k and d_k:
+            st.write(
+                f"Night orders average {fmt_inr(n_k['aov'])} AOV and {fmt_inr(n_k['margin_per_order'])} margin/order, "
+                f"while day orders average {fmt_inr(d_k['aov'])} AOV and {fmt_inr(d_k['margin_per_order'])} margin/order."
+            )
+        elif n_k:
+            st.write(f"Selected night orders ({n_k['orders']:,}) average {fmt_inr(n_k['aov'])} AOV and {fmt_inr(n_k['margin_per_order'])} margin/order.")
+        else:
+            st.write(f"Selected day orders ({d_k['orders']:,}) average {fmt_inr(d_k['aov'])} AOV and {fmt_inr(d_k['margin_per_order'])} margin/order.")
+        st.caption("Night promise is 15 min vs. 10 min for day (on-time % is not like-for-like). Store cost is allocated at the city's 8-week average per night order.")
         col_n, col_d = st.columns(2)
         for col, band_key, title in [
             (col_n, "night", "Night (00:00–03:59 IST)"),
@@ -296,6 +305,7 @@ with tabs[2]:
                     textposition="outside",
                 ))
                 fig_wf.update_layout(title="Night Order Margin Waterfall (₹ / order)", yaxis_title="INR (₹)")
+                fig_wf.update_xaxes(tickangle=0)
                 st.plotly_chart(fig_wf, width="stretch")
             else:
                 st.warning("No night orders in the current selection.")
@@ -316,28 +326,37 @@ with tabs[2]:
                     ticktext=["Night", "Morn", "Aftn", "Eve", "Late"][: len(heatmap.columns)],
                 )
                 st.plotly_chart(fig_hm, width="stretch")
+        st.caption("Store cost is allocated at the city's 8-week average per night order.")
         with st.expander("How calculated"):
-            st.write("`Net revenue = 0.22 * (GMV - discount) + delivery_fee`. `Margin before store cost = net_revenue - rider_cost - packaging`. `Net margin` also subtracts allocated night store cost.")
+            st.write("`Net revenue = 0.22 * (GMV - discount) + delivery_fee`. `Margin before store cost = net_revenue - rider_cost - packaging`. `Net margin` subtracts the city's 8-week average night store cost per order.")
 
 # --- TAB 4: STORES ---
 with tabs[3]:
     st.subheader("Night Store Volume vs. Break-Even")
-    st.write("Only 1 of 16 night stores passes at current pricing; Bengaluru stores pass only when the ₹25 fee raises margin before store cost.")
-    if filtered.empty:
+    st.caption("Store cost applies to the whole store, so the experiment-group filter does not apply here.")
+    stores_filtered = m.filter_orders(orders_all, sel_cities, sel_bands, sel_weeks, ALL_GROUPS)
+    if stores_filtered.empty:
         st.warning("No orders match the current filters.")
     else:
-        st_df = m.store_performance(filtered, stores_all)
+        st_df = m.store_performance(stores_filtered, stores_all)
         if st_df.empty:
             st.info("No night-store data in the current selection (night launched Week 9).")
         else:
+            n_pass = int((st_df["profit"] > 0).sum())
+            n_tot = len(st_df)
+            st.write(f"{n_pass} of {n_tot} night stores are profitable under current pricing in this selection; Bengaluru stores pass only when the ₹25 fee raises margin before store cost.")
             be_fee_map = m.fee_breakeven_by_city(orders_all)
             st_df["fee_breakeven_per_night"] = st_df["city"].map(be_fee_map)
-            colors = [GREEN if p > 0 else RED for p in st_df["profit"]]
+            prof_df = st_df[st_df["profit"] > 0]
+            loss_df = st_df[st_df["profit"] <= 0]
             fig_st = go.Figure()
-            fig_st.add_bar(y=st_df["store_id"], x=st_df["orders_per_night"], orientation="h", marker_color=colors, name="Actual Orders / Night", hovertemplate="%{y}: %{x:.1f} orders/night<extra></extra>")
+            if not loss_df.empty:
+                fig_st.add_bar(y=loss_df["store_id"], x=loss_df["orders_per_night"], orientation="h", marker_color=RED, name="Loss now", hovertemplate="%{y}: %{x:.1f} orders/night<extra></extra>")
+            if not prof_df.empty:
+                fig_st.add_bar(y=prof_df["store_id"], x=prof_df["orders_per_night"], orientation="h", marker_color=GREEN, name="Profitable now", hovertemplate="%{y}: %{x:.1f} orders/night<extra></extra>")
             fig_st.add_scatter(y=st_df["store_id"], x=st_df["breakeven_per_night"], mode="markers", marker=dict(size=10, color=AMBER, symbol="circle"), name="Current Break-Even / Night", hovertemplate="%{y} current BE: %{x:.1f}<extra></extra>")
             fig_st.add_scatter(y=st_df["store_id"], x=st_df["fee_breakeven_per_night"], mode="markers", marker=dict(size=10, color=NAVY, symbol="diamond"), name="With ₹25 Fee Break-Even / Night", hovertemplate="%{y} ₹25-fee BE: %{x:.1f}<extra></extra>")
-            fig_st.update_layout(title="Night Store Volume vs. Current & ₹25-Fee Break-Even", xaxis_title="Orders per Night", yaxis_title="Store", height=520)
+            fig_st.update_layout(title="Night Store Volume vs. Current & ₹25-Fee Break-Even", xaxis_title="Orders per Night", yaxis_title="Store", yaxis=dict(categoryorder="array", categoryarray=st_df["store_id"].tolist()[::-1]), height=520)
             st.plotly_chart(fig_st, width="stretch")
 
             show_st = st_df[["store_id", "city", "orders", "orders_per_night", "breakeven_per_night", "fee_breakeven_per_night", "avg_cm0", "actual_store_cost", "profit"]].copy()
@@ -348,7 +367,7 @@ with tabs[3]:
             show_st.columns = ["Store", "City", "Orders", "Ord/Night", "BE (Now)", "BE (₹25)", "Margin Before Store Cost", "Store Cost", "Profit"]
             st.dataframe(show_st.round(1), hide_index=True, width="stretch")
         with st.expander("How calculated"):
-            st.write("Store cost uses actual fixed cost (`nights × ₹2,300`). Current break-even is `2300 / avg_margin_before_store_cost`; ₹25-fee break-even uses the control group's city average.")
+            st.write("Store cost uses actual fixed cost (`nights × ₹2,300`) across the selected post-launch nights (ignores experiment-group filter). Current break-even is `2300 / avg_margin_before_store_cost`; ₹25-fee break-even uses the control group's 8-week city average.")
 
 # --- TAB 5: SCENARIO ---
 with tabs[4]:
@@ -406,8 +425,18 @@ with tabs[4]:
 # --- TAB 6: EXPERIMENT ---
 with tabs[5]:
     st.subheader("Free-Delivery Experiment Readout")
-    st.write("Free delivery lifted night orders by +14.85%, but the lift faded by Week 8 and lowered total margin before store cost by -₹7/user.")
-    st.caption("Ignores sidebar filters: covers all 42,000 randomized users (`SRM p = 0.3389`, pre-orders balance `p = 0.8257`).")
+    exp_m_tab = exp_summary.set_index("metric")
+    exp_lift_pct = 100.0 * exp_m_tab.loc["night_orders", "diff"] / exp_m_tab.loc["night_orders", "control_mean"]
+    w8_lift_val = exp_weekly.loc[exp_weekly["period"] == "week_8", "lift_pct"].iloc[0]
+    cm0_drop = abs(exp_m_tab.loc["all_cm0", "diff"])
+    st.write(
+        f"Free delivery lifted night orders by +{exp_lift_pct:.2f}%, but the lift faded to {abs(w8_lift_val):.1f}% by Week 8 "
+        f"and lowered total margin before store cost by {fmt_inr(cm0_drop)} per user."
+    )
+    st.caption(
+        f"Ignores sidebar filters: covers all 42,000 randomized users "
+        f"(SRM p = {fmt_p(exp_m_tab.loc['srm', 'p_value'])}, pre-orders balance p = {fmt_p(exp_m_tab.loc['pre_orders', 'p_value'])})."
+    )
 
     name_map = {
         "pre_orders": "Pre-launch orders / user",
@@ -472,7 +501,7 @@ with tabs[6]:
     bt_disp.columns = ["Forecast Method", "MAE (orders/day)", "MAPE (%)"]
     st.dataframe(bt_disp.round(2), hide_index=True, width="stretch")
     with st.expander("How calculated"):
-        st.write("Rolling weekly backtest across weeks 4–7 selects 4-week weekday average (`MAE = 9.95`), then scales by 93.1% to reflect fee retention.")
+        st.write("Rolling weekly backtest (training on weeks 1–k for k = 4..7 to predict weeks 5–8) selects the 4-week weekday average (`MAE = 9.95`), then scales by 93.1% to reflect fee retention.")
 
 # --- TAB 8: RECORDS ---
 with tabs[7]:
@@ -519,6 +548,7 @@ with tabs[7]:
         o_disp.columns = ["Order ID", "Customer ID", "Timestamp (IST)", "Hour Band", "Group", "GMV", "Discount", "Fee", "Refund", "Net Rev", "Rider", "Pack", "Store Cost", "Margin Before Store Cost", "Net Margin", "Promised (m)", "Delivered (m)"]
         st.dataframe(o_disp, hide_index=True, width="stretch")
         st.download_button("Download Orders CSV", order_list.to_csv(index=False).encode("utf-8"), file_name=f"orders_{dd_store}_{dd_date}.csv", mime="text/csv")
+        st.caption("Store cost is allocated at the city's 8-week average per night order.")
         with st.expander("How calculated"):
             st.write("Aggregates cleaned, delivered orders from `app_data/orders.csv.gz` matching the active sidebar filters.")
 
