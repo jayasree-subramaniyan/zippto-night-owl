@@ -300,6 +300,32 @@ def what_if_scenario(df_all, stores, open_stores, night_fee, retention_pct, stor
     }
 
 
+def breakeven_explorer(df_all, store_cost_per_night=2300.0):
+    """Compute 8-week profit curves (50%-110% retention) and break-even retention % by city at Rs 25 fee."""
+    night_post = df_all[(df_all["since_launch"] == 1) & (df_all["band"] == "night")]
+    city_orders = night_post.groupby("city")["order_id"].count()
+    city_ctrl_cm0 = (
+        night_post[night_post["experiment_group"] == "control"]
+        .groupby("city")["cm0"]
+        .mean()
+    )
+    fixed_cost = 4 * 56 * store_cost_per_night
+    retentions = list(range(50, 115, 5))
+    curve_rows = []
+    be_rows = []
+    for city in CITY_ORDER:
+        max_cm0 = float(city_orders[city] * city_ctrl_cm0[city])
+        be_pct = 100.0 * fixed_cost / max_cm0
+        be_rows.append({"city": city, "breakeven_retention_pct": be_pct})
+        for r in retentions:
+            curve_rows.append({
+                "city": city,
+                "retention_pct": r,
+                "profit": max_cm0 * (r / 100.0) - fixed_cost,
+            })
+    return pd.DataFrame(curve_rows), pd.DataFrame(be_rows).set_index("city")
+
+
 def drilldown_summary(df, group_col):
     """Aggregate summary metrics for drill-down levels (city, store_id, date)."""
     if df.empty:
