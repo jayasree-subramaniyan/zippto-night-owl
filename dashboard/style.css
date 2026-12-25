@@ -1,24 +1,40 @@
 /* Minimal warm web-app styling for Night Owl (uses variables from dashboard/theme.py) */
 
-/* Hide Streamlit sidebar and top chrome */
-[data-testid="stSidebar"], [data-testid="collapsedControl"] {
+/* Hide Streamlit sidebar and default top chrome (keep sidebar collapse control if present) */
+[data-testid="stSidebar"] {
     display: none !important;
 }
-[data-testid="stHeader"] {
-    background-color: var(--bg) !important;
-    height: 2.2rem;
+[data-testid="stHeader"],
+[data-testid="stToolbar"],
+[data-testid="stDecoration"] {
+    display: none !important;
 }
 
-/* Page background, typography, and generous container spacing */
+/* Page background, typography, and container spacing */
 .stApp, [data-testid="stAppViewContainer"] {
     background-color: var(--bg) !important;
     color: var(--text) !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-.block-container {
-    padding-top: 2.6rem !important;
+.block-container,
+[data-testid="stMainBlockContainer"] {
+    padding-top: 0 !important;
     padding-bottom: 2rem !important;
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
     max-width: 1320px;
+    overflow: visible !important;
+}
+/* Ensure ancestors between scroll container and sticky elements don't clip sticky */
+[data-testid="stMain"] [data-testid="stVerticalBlock"],
+[data-testid="stMain"] [data-testid="stLayoutWrapper"],
+[data-testid="stMain"] [data-testid="stHorizontalBlock"],
+[data-testid="stMain"] [data-testid="stColumn"] {
+    overflow: visible !important;
+}
+/* Collapse empty style-injection containers so topnav sits flush at top: 0 */
+[data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]:has(style):not(:has(h1, h2, h3, p, button, div.owl-table-wrap, div.owl-card)) {
+    display: none !important;
 }
 h1, h2, h3, h4, p, label {
     color: var(--text);
@@ -30,39 +46,85 @@ a {
     color: var(--accent) !important;
 }
 
-/* Top bar & horizontally scrollable nav row on mobile */
-.owl-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 16px;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow);
+/* Sticky top navigation bar (compact 56-64px, solid opaque bg in Light & Dark mode) */
+[data-testid="stLayoutWrapper"]:has(> .st-key-topnav) {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 999 !important;
+    width: 100% !important;
+    background-color: var(--bg) !important;
+}
+.st-key-topnav {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 999 !important;
+    background-color: var(--bg) !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: 10px 24px !important;
+    margin-left: -1.5rem !important;
+    margin-right: -1.5rem !important;
+    margin-bottom: 16px !important;
+    min-height: 56px;
+    max-height: 64px;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+}
+.st-key-topnav [data-testid="stHorizontalBlock"] {
+    align-items: center !important;
+}
+.st-key-topnav [data-testid="stElementContainer"] {
+    margin-bottom: 0 !important;
 }
 .owl-brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     white-space: nowrap;
 }
+.owl-brand img {
+    width: 28px !important;
+    height: 28px !important;
+}
 .owl-brand-name {
-    font-size: 1.2rem;
+    font-size: 1.08rem;
     font-weight: 700;
     color: var(--text);
+    line-height: 1;
 }
 
-/* Navigation pills: single horizontally-scrollable row on mobile, light amber active pill */
+/* Sticky filter panel on desktop (measured nav height 57px + 16px gap = 73px) */
+[data-testid="stLayoutWrapper"]:has(> .st-key-filters) {
+    position: sticky !important;
+    top: 73px !important;
+    align-self: flex-start !important;
+    max-height: calc(100vh - 89px) !important;
+    overflow-y: auto !important;
+}
+.st-key-filters {
+    max-height: calc(100vh - 89px) !important;
+    overflow-y: auto !important;
+}
+
+/* Navigation pills: single horizontally-scrollable row, 36px height, light amber active pill */
+.st-key-topnav [data-testid="stButtonGroup"] > div,
+.st-key-topnav [data-testid="stPills"] > div,
+[data-testid="stButtonGroup"] > div,
 [data-testid="stPills"] > div {
     display: flex !important;
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
-    gap: 4px !important;
+    gap: 6px !important;
+    scrollbar-width: none;
 }
+.st-key-topnav [data-testid="stButtonGroup"] > div::-webkit-scrollbar,
+.st-key-topnav [data-testid="stPills"] > div::-webkit-scrollbar {
+    display: none;
+}
+[data-testid="stButtonGroup"] button,
 [data-testid="stPills"] button {
+    height: 36px !important;
+    min-height: 36px !important;
     border-radius: 999px !important;
     border: 1px solid var(--border) !important;
     background-color: var(--card) !important;
@@ -70,14 +132,63 @@ a {
     white-space: nowrap !important;
     flex: 0 0 auto !important;
     font-size: 0.82rem !important;
-    padding: 4px 10px !important;
+    padding: 0 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
 }
+[data-testid="stButtonGroup"] button[aria-selected="true"],
+[data-testid="stButtonGroup"] button[aria-pressed="true"],
+[data-testid="stButtonGroup"] button[kind="pillsActive"],
 [data-testid="stPills"] button[aria-selected="true"],
 [data-testid="stPills"] button[kind="pillsActive"] {
     background-color: var(--pill-active) !important;
     border-color: var(--accent) !important;
     color: var(--text) !important;
     font-weight: 600 !important;
+}
+
+/* Mobile (< 768px): horizontally scrollable nav, filters stack above content and are not sticky */
+@media (max-width: 767px) {
+    .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+    [data-testid="stMain"] .st-key-topnav {
+        padding: 8px 12px !important;
+        margin-left: -0.75rem !important;
+        margin-right: -0.75rem !important;
+        max-height: none;
+        overflow-x: auto !important;
+    }
+    [data-testid="stMain"] .st-key-topnav [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 10px !important;
+    }
+    [data-testid="stMain"] .st-key-topnav [data-testid="stColumn"] {
+        width: auto !important;
+        min-width: fit-content !important;
+        flex: 0 0 auto !important;
+    }
+    [data-testid="stMain"] .st-key-topnav [data-testid="stButtonGroup"] > div,
+    [data-testid="stMain"] .st-key-topnav [data-testid="stPills"] > div {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+    }
+    /* Stack filters above main content on mobile and disable sticky */
+    [data-testid="stLayoutWrapper"]:has(> .st-key-topnav) + [data-testid="stLayoutWrapper"] [data-testid="stHorizontalBlock"] {
+        display: flex !important;
+        flex-direction: column-reverse !important;
+    }
+    [data-testid="stLayoutWrapper"]:has(> .st-key-filters),
+    [data-testid="stMain"] .st-key-filters {
+        position: static !important;
+        top: auto !important;
+        max-height: none !important;
+        overflow-y: visible !important;
+        margin-bottom: 12px !important;
+    }
 }
 
 /* 12px radius cards with thin border and soft shadow */

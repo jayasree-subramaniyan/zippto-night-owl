@@ -90,24 +90,25 @@ if "nav_pills_widget" not in st.session_state:
     st.session_state["nav_pills_widget"] = PAGE_TO_LABEL[st.session_state["nav_page"]]
 
 # --- TOP NAVIGATION BAR ---
-bar_l, bar_r, bar_t = st.columns([1.3, 7.5, 1.2], vertical_alignment="center")
-with bar_l:
-    st.markdown(
-        f'<div class="owl-brand"><img src="data:image/png;base64,{LOGO_B64}" width="36" height="36" alt="Night Owl" />'
-        f'<span class="owl-brand-name">Night Owl</span></div>',
-        unsafe_allow_html=True,
-    )
-with bar_r:
-    picked = st.pills(
-        "Navigation",
-        [PAGE_TO_LABEL[name] for name, _ in NAV_ITEMS],
-        label_visibility="collapsed",
-        key="nav_pills_widget",
-    )
-    if picked:
-        st.session_state["nav_page"] = LABEL_TO_PAGE[picked]
-with bar_t:
-    st.toggle("Dark mode", key="dark_mode")
+with st.container(key="topnav"):
+    bar_l, bar_r, bar_t = st.columns([1.3, 7.5, 1.2], vertical_alignment="center")
+    with bar_l:
+        st.markdown(
+            f'<div class="owl-brand"><img src="data:image/png;base64,{LOGO_B64}" width="28" height="28" alt="Night Owl" />'
+            f'<span class="owl-brand-name">Night Owl</span></div>',
+            unsafe_allow_html=True,
+        )
+    with bar_r:
+        picked = st.pills(
+            "Navigation",
+            [PAGE_TO_LABEL[name] for name, _ in NAV_ITEMS],
+            label_visibility="collapsed",
+            key="nav_pills_widget",
+        )
+        if picked:
+            st.session_state["nav_page"] = LABEL_TO_PAGE[picked]
+    with bar_t:
+        st.toggle("Dark mode", key="dark_mode")
 
 page = st.session_state["nav_page"]
 filter_active_page = page in ("Performance", "Economics", "Records")
@@ -116,46 +117,47 @@ filter_active_page = page in ("Performance", "Economics", "Records")
 main_col, right_col = st.columns([3, 1], gap="large")
 
 with right_col:
-    if filter_active_page:
-        with st.container(border=True):
-            st.markdown("**:material/filter_alt: Filters**")
-            st.button("Reset Filters", on_click=reset_filters, width="stretch")
+    with st.container(key="filters"):
+        if filter_active_page:
+            with st.container(border=True):
+                st.markdown("**:material/filter_alt: Filters**")
+                st.button("Reset Filters", on_click=reset_filters, width="stretch")
 
-            if st.checkbox("All cities", key="all_cities"):
-                sel_cities = ALL_CITIES
-            else:
-                sel_cities = st.multiselect("Pick cities", ALL_CITIES, key="sel_cities")
+                if st.checkbox("All cities", key="all_cities"):
+                    sel_cities = ALL_CITIES
+                else:
+                    sel_cities = st.multiselect("Pick cities", ALL_CITIES, key="sel_cities")
 
-            if st.checkbox("All hour bands", key="all_bands"):
-                sel_bands = ALL_BANDS
-            else:
-                sel_bands = st.multiselect("Pick hour bands", ALL_BANDS, key="sel_bands")
+                if st.checkbox("All hour bands", key="all_bands"):
+                    sel_bands = ALL_BANDS
+                else:
+                    sel_bands = st.multiselect("Pick hour bands", ALL_BANDS, key="sel_bands")
 
-            w_start, w_end = st.slider("Weeks (1–16)", 1, 16, key="week_range")
+                w_start, w_end = st.slider("Weeks (1–16)", 1, 16, key="week_range")
+                sel_weeks = list(range(w_start, w_end + 1))
+                st.caption(f"{m.week_label_for(w_start)} to {m.week_label_for(w_end)}")
+
+                if st.checkbox("All experiment groups", key="all_groups"):
+                    sel_groups = ALL_GROUPS
+                else:
+                    sel_groups = st.multiselect("Pick groups", ALL_GROUPS, key="sel_groups")
+
+                city_txt = "All cities" if len(sel_cities) == len(ALL_CITIES) else (", ".join(sel_cities) or "None")
+                band_txt = "All bands" if len(sel_bands) == len(ALL_BANDS) else (", ".join(sel_bands) or "None")
+                grp_txt = "All groups" if len(sel_groups) == len(ALL_GROUPS) else (", ".join(sel_groups) or "None")
+                st.caption(f"Selected: {city_txt} | {band_txt} | W{w_start}–W{w_end} | {grp_txt}")
+        else:
+            sel_cities = st.session_state.get("sel_cities", ALL_CITIES)
+            sel_bands = st.session_state.get("sel_bands", ALL_BANDS)
+            w_start, w_end = st.session_state.get("week_range", (9, 16))
             sel_weeks = list(range(w_start, w_end + 1))
-            st.caption(f"{m.week_label_for(w_start)} to {m.week_label_for(w_end)}")
-
-            if st.checkbox("All experiment groups", key="all_groups"):
-                sel_groups = ALL_GROUPS
-            else:
-                sel_groups = st.multiselect("Pick groups", ALL_GROUPS, key="sel_groups")
-
-            city_txt = "All cities" if len(sel_cities) == len(ALL_CITIES) else (", ".join(sel_cities) or "None")
-            band_txt = "All bands" if len(sel_bands) == len(ALL_BANDS) else (", ".join(sel_bands) or "None")
-            grp_txt = "All groups" if len(sel_groups) == len(ALL_GROUPS) else (", ".join(sel_groups) or "None")
-            st.caption(f"Selected: {city_txt} | {band_txt} | W{w_start}–W{w_end} | {grp_txt}")
-    else:
-        sel_cities = st.session_state.get("sel_cities", ALL_CITIES)
-        sel_bands = st.session_state.get("sel_bands", ALL_BANDS)
-        w_start, w_end = st.session_state.get("week_range", (9, 16))
-        sel_weeks = list(range(w_start, w_end + 1))
-        sel_groups = st.session_state.get("sel_groups", ALL_GROUPS)
-        with st.container(border=True):
-            st.markdown("**:material/info: Key facts**")
-            st.write(f"Filters do not apply on **{page}**.")
-            st.caption(f"**Period:** {DATA_PERIOD}")
-            st.caption("**Night band:** 00:00–03:59 IST")
-            st.caption("**Store cost:** ₹2,300 / night store")
+            sel_groups = st.session_state.get("sel_groups", ALL_GROUPS)
+            with st.container(border=True):
+                st.markdown("**:material/info: Key facts**")
+                st.write(f"Filters do not apply on **{page}**.")
+                st.caption(f"**Period:** {DATA_PERIOD}")
+                st.caption("**Night band:** 00:00–03:59 IST")
+                st.caption("**Store cost:** ₹2,300 / night store")
 
 filtered = m.filter_orders(orders_all, sel_cities, sel_bands, sel_weeks, sel_groups)
 
