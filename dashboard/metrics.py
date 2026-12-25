@@ -9,12 +9,34 @@ LAUNCH_START = pd.Timestamp("2026-08-03")
 
 
 def fmt_inr(val):
-    """Format INR values consistently with leading sign and lakh (L) suffix >= 1 lakh."""
+    """Format INR with Rs symbol, lakh (L) >= 1 lakh, and no paise."""
     sign = "-" if val < 0 else ""
     av = abs(val)
     if av >= 100_000:
         return f"{sign}₹{av / 100_000:,.2f} L"
-    return f"{sign}₹{av:,.2f}"
+    return f"{sign}₹{round(av):,}"
+
+
+def data_period_text(df):
+    """Compute min and max dates from the orders DataFrame."""
+    d_min = df["date"].min()
+    d_max = df["date"].max()
+    n_weeks = int(df["week"].nunique())
+    return f"{d_min} to {d_max} ({n_weeks} weeks)"
+
+
+def forecast_city_summary(fc_28d, df_all, retention_pct=93.1):
+    """Compare full-demand and retained-demand forecast orders/store/night vs fee break-even."""
+    be_map = fee_breakeven_by_city(df_all)
+    fc = fc_28d.groupby("city", as_index=False).agg(
+        full_orders_per_day=("forecast_orders", "mean"),
+        full_per_store=("per_store_per_night", "mean"),
+    )
+    fc["retained_per_store"] = fc["full_per_store"] * (retention_pct / 100.0)
+    fc["fee_breakeven"] = fc["city"].map(be_map)
+    fc["full_status"] = fc.apply(lambda r: "Pass" if r["full_per_store"] >= r["fee_breakeven"] else "Fail", axis=1)
+    fc["retained_status"] = fc.apply(lambda r: "Pass" if r["retained_per_store"] >= r["fee_breakeven"] else "Fail", axis=1)
+    return fc
 
 
 def fmt_p(p):

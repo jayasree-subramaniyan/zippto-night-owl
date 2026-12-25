@@ -79,9 +79,19 @@ def test_decision_tab_loads_in_apptest():
     at.run()
     assert not at.exception
     assert len(at.tabs) == 8
-    assert at.tabs[0].label == "Decision"
-    # Verify Decision tab has 4 city cards + 4 headline metrics (8 metrics total on Decision tab)
-    assert len(at.tabs[0].metric) == 8
+    assert at.tabs[0].label == "Summary"
+    assert len(at.tabs[0].metric) == 4
+
+
+def test_forecast_retained_mumbai_below_breakeven(data):
+    import pandas as pd
+    orders, _ = data
+    fc_28d = pd.read_csv("outputs/forecast_28d.csv")
+    fc = m.forecast_city_summary(fc_28d, orders, retention_pct=93.1).set_index("city")
+    assert fc.loc["Mumbai", "full_per_store"] == pytest.approx(39.4, abs=0.2)
+    assert fc.loc["Mumbai", "retained_per_store"] == pytest.approx(36.7, abs=0.2)
+    assert fc.loc["Mumbai", "retained_per_store"] < fc.loc["Mumbai", "fee_breakeven"]
+    assert fc.loc["Mumbai", "retained_status"] == "Fail"
 
 
 def test_store_performance_and_what_if(data):

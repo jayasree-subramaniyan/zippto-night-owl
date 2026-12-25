@@ -479,19 +479,19 @@ Live URL: [{DASHBOARD_URL}]({DASHBOARD_URL})
     )
     img(ROOT / "docs" / "charts" / "weekly_lift_ci.png", w=160)
 
-    # PAGE 8-11: M5 Live Dashboard & 8 Light-Theme Screenshots (2 per page, no orphan headings)
+    # PAGE 7-10: M5 Live Dashboard & 8 Light-Theme Screenshots (2 per page, no orphan headings)
     pdf.add_page()
-    h1("M5. Interactive Dashboard (8-Tab Light Theme)")
+    h1("M5. Interactive Dashboard (Formal Portal, 8 Tabs)")
     p(f"Live Dashboard URL: {DASHBOARD_URL}")
     for idx, (cap, fname) in enumerate([
-        ("Tab 1: Decision", "tab1_decision.png"),
-        ("Tab 2: Overview", "tab2_overview.png"),
-        ("Tab 3: Night P&L", "tab3_night_pnl.png"),
+        ("Tab 1: Summary", "tab1_summary.png"),
+        ("Tab 2: Performance", "tab2_performance.png"),
+        ("Tab 3: Night Economics", "tab3_night_economics.png"),
         ("Tab 4: Stores", "tab4_stores.png"),
-        ("Tab 5: What-if (Recommended Plan)", "tab5_what_if.png"),
+        ("Tab 5: Scenario (Recommended Plan)", "tab5_scenario.png"),
         ("Tab 6: Experiment", "tab6_experiment.png"),
         ("Tab 7: Forecast", "tab7_forecast.png"),
-        ("Tab 8: Drill-down", "tab8_drilldown.png"),
+        ("Tab 8: Records", "tab8_records.png"),
     ]):
         if idx in (2, 4, 6):
             pdf.add_page()
