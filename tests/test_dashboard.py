@@ -62,6 +62,14 @@ def test_single_city_store_performance_filters_stores(data):
     assert set(st_df["city"]) == {"Bengaluru"}
 
 
+def test_apply_recommended_plan(data):
+    orders, stores = data
+    params = m.recommended_what_if_params(stores)
+    assert len(params["open_stores"]) == 8
+    wi = m.what_if_scenario(orders, stores, **params)
+    assert wi["projected_profit"] == pytest.approx(66647.51, abs=600.0)
+
+
 def test_store_performance_and_what_if(data):
     orders, stores = data
     post = m.filter_orders(orders, m.CITY_ORDER, m.BAND_ORDER, list(range(9, 17)), ["free_delivery", "control"])

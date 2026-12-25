@@ -65,6 +65,42 @@ def load_experiment_outputs(outputs_dir="outputs"):
     return summary, weekly
 
 
+def load_forecast_outputs(outputs_dir="outputs"):
+    """Load pre-computed forecast and backtest tables from outputs/."""
+    base = pathlib.Path(outputs_dir)
+    backtest = pd.read_csv(base / "forecast_backtest.csv")
+    forecast = pd.read_csv(base / "forecast_28d.csv")
+    return backtest, forecast
+
+
+def recommended_what_if_params(stores):
+    """Return the recommended plan inputs for the What-if tab."""
+    blr_mum = sorted(
+        stores.loc[
+            (stores["night_enabled"].astype(str) == "True")
+            & (stores["city"].isin(["Bengaluru", "Mumbai"])),
+            "store_id",
+        ].tolist()
+    )
+    return {
+        "open_stores": blr_mum,
+        "night_fee": 25,
+        "retention_pct": 93.1,
+        "store_cost_per_night": 2300,
+    }
+
+
+def fee_breakeven_by_city(df_all, store_cost_per_night=2300.0):
+    """Compute fee (control) break-even orders/store/night by city."""
+    night_ctrl = df_all[
+        (df_all["since_launch"] == 1)
+        & (df_all["band"] == "night")
+        & (df_all["experiment_group"] == "control")
+    ]
+    city_cm0 = night_ctrl.groupby("city")["cm0"].mean()
+    return (store_cost_per_night / city_cm0).to_dict()
+
+
 def filter_orders(df, cities, hour_bands, weeks, experiment_groups):
     """Filter orders by sidebar selections; returns empty DataFrame if any list is empty."""
     if not (cities and hour_bands and weeks and experiment_groups):

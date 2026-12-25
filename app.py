@@ -17,10 +17,11 @@ def get_data():
     orders = m.load_orders("app_data")
     stores = m.load_stores("app_data")
     exp_summary, exp_weekly = m.load_experiment_outputs("outputs")
-    return orders, stores, exp_summary, exp_weekly
+    fc_backtest, fc_28d = m.load_forecast_outputs("outputs")
+    return orders, stores, exp_summary, exp_weekly, fc_backtest, fc_28d
 
 
-orders_all, stores_all, exp_summary, exp_weekly = get_data()
+orders_all, stores_all, exp_summary, exp_weekly, fc_backtest, fc_28d = get_data()
 
 ALL_CITIES = m.CITY_ORDER
 ALL_BANDS = m.BAND_ORDER
@@ -55,7 +56,7 @@ with st.sidebar:
 
 filtered = m.filter_orders(orders_all, sel_cities, sel_bands, sel_weeks, sel_groups)
 
-tabs = st.tabs(["Overview", "Night P&L", "Stores", "What-if", "Experiment", "Drill-down"])
+tabs = st.tabs(["Overview", "Night P&L", "Stores", "What-if", "Experiment", "Forecast", "Drill-down"])
 
 # --- TAB 1: OVERVIEW ---
 with tabs[0]:
@@ -213,11 +214,26 @@ with tabs[3]:
         "**Default**: all 16 night stores open, ₹25 night fee (control-group CM0), 93% demand retained (`f = 0.931`), ₹2,300/night store cost."
     )
     night_store_ids = sorted(stores_all.loc[stores_all["night_enabled"].astype(str) == "True", "store_id"].tolist())
+    rec_params = m.recommended_what_if_params(stores_all)
+
+    def apply_recommended_plan():
+        st.session_state["wi_stores"] = rec_params["open_stores"]
+        st.session_state["wi_fee"] = rec_params["night_fee"]
+        st.session_state["wi_retention"] = rec_params["retention_pct"]
+        st.session_state["wi_cost"] = rec_params["store_cost_per_night"]
+
+    if "wi_stores" not in st.session_state:
+        st.session_state["wi_stores"] = night_store_ids
+        st.session_state["wi_fee"] = 25
+        st.session_state["wi_retention"] = 93.0
+        st.session_state["wi_cost"] = 2300
+
+    st.button("Apply recommended plan", on_click=apply_recommended_plan)
     wc1, wc2, wc3, wc4 = st.columns(4)
-    open_stores = wc1.multiselect("Open Night Stores", night_store_ids, default=night_store_ids)
-    night_fee = wc2.radio("Night Delivery Fee (₹)", [25, 0], horizontal=True)
-    retention = wc3.slider("Demand Retained (%)", 50, 110, 93)
-    store_cost_night = wc4.number_input("Store Cost / Night (₹)", min_value=0, max_value=10000, value=2300, step=100)
+    open_stores = wc1.multiselect("Open Night Stores", night_store_ids, key="wi_stores")
+    night_fee = wc2.radio("Night Delivery Fee (₹)", [25, 0], horizontal=True, key="wi_fee")
+    retention = wc3.slider("Demand Retained (%)", 50.0, 110.0, step=0.1, key="wi_retention")
+    store_cost_night = wc4.number_input("Store Cost / Night (₹)", min_value=0, max_value=10000, step=100, key="wi_cost")
 
     if not open_stores:
         st.warning("Select at least one open night store to run the What-if scenario.")
@@ -260,8 +276,49 @@ with tabs[4]:
         "**+22.4%** (Weeks 1–4) to **+7.5%** (Weeks 5–8), and **primary total CM0 per user fell by -₹7.47** (`p = 0.020`)."
     )
 
-# --- TAB 6: DRILL-DOWN ---
+# --- TAB 6: FORECAST ---
 with tabs[5]:
+    st.info(
+        "Note: This tab reads the 4-week night demand forecast from `outputs/` and ignores global sidebar filters. "
+        "Assumes **equal split across each city's 4 night stores**. "
+        "**Caveat**: free delivery was active in this 8-week history, so demand after adding a ₹25 fee may be lower."
+    )
+    be_map = m.fee_breakeven_by_city(orders_all)
+    fc_city = (
+        fc_28d.groupby("city", as_index=False)
+        .agg(
+            forecast_orders_per_day=("forecast_orders", "mean"),
+            per_store_per_night=("per_store_per_night", "mean"),
+        )
+    )
+    fc_city["fee_breakeven_per_store"] = fc_city["city"].map(be_map)
+    fc_city["passes_fee_breakeven"] = fc_city["per_store_per_night"] >= fc_city["fee_breakeven_per_store"]
+
+    fig_fc = go.Figure()
+    fig_fc.add_bar(
+        x=fc_city["city"],
+        y=fc_city["per_store_per_night"],
+        name="Forecast Orders / Store / Night",
+    )
+    fig_fc.add_scatter(
+        x=fc_city["city"],
+        y=fc_city["fee_breakeven_per_store"],
+        mode="markers",
+        marker=dict(size=12, color="crimson"),
+        name="₹25 Fee Break-Even / Store / Night",
+    )
+    fig_fc.update_layout(
+        title="4-Week Forecast: Orders per Store per Night vs. ₹25 Fee Break-Even",
+        yaxis_title="Orders / Store / Night",
+        xaxis_title="City",
+    )
+    st.plotly_chart(fig_fc, width="stretch")
+    st.dataframe(fc_city.round(2), width="stretch")
+    st.subheader("Rolling Weekly Backtest (4 Origins)")
+    st.dataframe(fc_backtest.round(2), width="stretch")
+
+# --- TAB 7: DRILL-DOWN ---
+with tabs[6]:
     if filtered.empty:
         st.warning("No orders match the current global filters.")
     else:

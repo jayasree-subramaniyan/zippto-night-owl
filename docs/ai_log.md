@@ -36,3 +36,8 @@ Real issues and corrections encountered during this session:
    - **What was wrong**: During the live browser check at 1280×800, Overview's 4-column KPI row truncated (`29,...`, `₹1...`), Night P&L verdict used raw `₹-631,513` instead of lakhs, and filtering City to `Bengaluru` still showed all 16 stores in Tab 3.
    - **How it was found**: Visual inspection in the browser subagent on `http://localhost:8501`.
    - **How it was fixed**: Switched Overview KPIs to `2+2+3` columns, unified `fmt_inr()` with leading minus and lakh (`L`) formatting, filtered `store_performance()` to cities present in `df`, added a regression test, and re-verified in the browser.
+
+8. **Wrong `ROOT` path in `build_docs.py`**
+   - **What was wrong**: `build_docs.py` (at repo root) used `pathlib.Path(__file__).resolve().parent.parent`, which pointed one directory above the repo (`Desktop/` instead of `Desktop/india AI/`), causing `FileNotFoundError` on `outputs/margin_by_band.csv`.
+   - **How it was found**: Immediate `FileNotFoundError` on first run of `build_docs.py`.
+   - **How it was fixed**: Changed `ROOT` to `pathlib.Path(__file__).resolve().parent` and switched `import fitz` to `import pymupdf` to clear the deprecation warning.
