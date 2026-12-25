@@ -79,7 +79,7 @@ def test_decision_tab_loads_in_apptest():
     at.run()
     assert not at.exception
     assert len(at.tabs) == 8
-    assert at.tabs[0].label == "Summary"
+    assert "Summary" in at.tabs[0].label
     assert len(at.tabs[0].metric) == 4
 
 
@@ -110,6 +110,36 @@ def test_filter_combinations_and_stores_ignore_group(data):
         stores,
     )
     assert int((st_all_groups["profit"] > 0).sum()) == 1
+
+
+def test_themes_and_breakeven_explorer(data):
+    import pathlib
+    import plotly.graph_objects as go
+    from streamlit.testing.v1 import AppTest
+    from dashboard import theme as th
+
+    orders, _ = data
+    curves, be_df = m.breakeven_explorer(orders)
+    assert len(curves) == 4 * 13  # 50..110 step 5
+    assert be_df.loc["Bengaluru", "breakeven_retention_pct"] == pytest.approx(82.7, abs=0.2)
+    assert be_df.loc["Mumbai", "breakeven_retention_pct"] == pytest.approx(92.7, abs=0.2)
+    assert be_df.loc["Gurugram", "breakeven_retention_pct"] > 160.0
+    assert be_df.loc["Hyderabad", "breakeven_retention_pct"] > 160.0
+
+    # Both Light and Dark themes generate valid CSS and Plotly layouts
+    for dark in (False, True):
+        css = th.build_css(dark_mode=dark)
+        assert "--bg:" in css
+        fig = th.apply_plotly_theme(go.Figure(), dark_mode=dark)
+        assert fig.layout.paper_bgcolor == th.get_theme(dark)["bg"]
+
+    # AppTest renders in Dark mode without exceptions
+    app_path = pathlib.Path(__file__).resolve().parent.parent / "app.py"
+    at = AppTest.from_file(app_path, default_timeout=30)
+    at.session_state["dark_mode"] = True
+    at.run()
+    assert not at.exception
+    assert len(at.tabs) == 8
 
 
 def test_store_performance_and_what_if(data):

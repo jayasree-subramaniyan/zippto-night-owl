@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Night Owl">
+<rect width="64" height="64" rx="16" fill="#1E2A5A"/>
+<path d="M14 18 L24 23 Q32 19 40 23 L50 18 L48 36 Q47 52 32 54 Q17 52 16 36 Z" fill="#FFFFFF"/>
+<circle cx="25" cy="33" r="7.5" fill="#F5A524"/><circle cx="39" cy="33" r="7.5" fill="#F5A524"/>
+<circle cx="25" cy="33" r="3.2" fill="#1E2A5A"/><circle cx="39" cy="33" r="3.2" fill="#1E2A5A"/>
+<path d="M32 39 L28.5 43 L32 48 L35.5 43 Z" fill="#F5A524"/>
+</svg>
