@@ -109,6 +109,20 @@ def test_themes_and_breakeven_explorer(data):
     assert not at.exception
 
 
+def test_planner_store_cost_matches_2300():
+    import pathlib
+    from streamlit.testing.v1 import AppTest
+
+    app_path = pathlib.Path(__file__).resolve().parent.parent / "app.py"
+    at = AppTest.from_file(app_path, default_timeout=30)
+    at.session_state["nav_page"] = "Planner"
+    at.session_state["nav_pills_widget"] = ":material/tune: Planner"
+    at.run()
+    assert not at.exception
+    assert at.number_input[0].value == 2300
+    assert "₹2,300" in at.markdown[2].value or any("2,300" in el.value for el in at.caption)
+
+
 def test_forecast_retained_mumbai_below_breakeven(data):
     import pandas as pd
     orders, _ = data

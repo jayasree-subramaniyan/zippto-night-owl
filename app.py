@@ -85,7 +85,7 @@ if "nav_pills_widget" not in st.session_state:
     st.session_state["nav_pills_widget"] = PAGE_TO_LABEL[st.session_state["nav_page"]]
 
 # --- TOP NAVIGATION BAR ---
-bar_l, bar_r, bar_t = st.columns([1.7, 7.0, 1.3], vertical_alignment="center")
+bar_l, bar_r, bar_t = st.columns([1.3, 7.5, 1.2], vertical_alignment="center")
 with bar_l:
     st.markdown(
         f'<div class="owl-brand"><img src="data:image/png;base64,{LOGO_B64}" width="36" height="36" alt="Night Owl" />'
@@ -112,50 +112,45 @@ main_col, right_col = st.columns([3, 1], gap="large")
 
 with right_col:
     if filter_active_page:
-        st.markdown('<div class="owl-card"><strong>Filters</strong></div>', unsafe_allow_html=True)
-        st.button("Reset Filters", on_click=reset_filters, width="stretch")
+        with st.container(border=True):
+            st.markdown("**:material/filter_alt: Filters**")
+            st.button("Reset Filters", on_click=reset_filters, width="stretch")
 
-        if st.checkbox("All cities", key="all_cities"):
-            sel_cities = ALL_CITIES
-        else:
-            sel_cities = st.multiselect("Pick cities", ALL_CITIES, key="sel_cities")
+            if st.checkbox("All cities", key="all_cities"):
+                sel_cities = ALL_CITIES
+            else:
+                sel_cities = st.multiselect("Pick cities", ALL_CITIES, key="sel_cities")
 
-        if st.checkbox("All hour bands", key="all_bands"):
-            sel_bands = ALL_BANDS
-        else:
-            sel_bands = st.multiselect("Pick hour bands", ALL_BANDS, key="sel_bands")
+            if st.checkbox("All hour bands", key="all_bands"):
+                sel_bands = ALL_BANDS
+            else:
+                sel_bands = st.multiselect("Pick hour bands", ALL_BANDS, key="sel_bands")
 
-        w_start, w_end = st.slider("Weeks (1–16)", 1, 16, key="week_range")
-        sel_weeks = list(range(w_start, w_end + 1))
-        st.caption(f"{m.week_label_for(w_start)} to {m.week_label_for(w_end)}")
+            w_start, w_end = st.slider("Weeks (1–16)", 1, 16, key="week_range")
+            sel_weeks = list(range(w_start, w_end + 1))
+            st.caption(f"{m.week_label_for(w_start)} to {m.week_label_for(w_end)}")
 
-        if st.checkbox("All experiment groups", key="all_groups"):
-            sel_groups = ALL_GROUPS
-        else:
-            sel_groups = st.multiselect("Pick groups", ALL_GROUPS, key="sel_groups")
+            if st.checkbox("All experiment groups", key="all_groups"):
+                sel_groups = ALL_GROUPS
+            else:
+                sel_groups = st.multiselect("Pick groups", ALL_GROUPS, key="sel_groups")
 
-        city_txt = "All cities" if len(sel_cities) == len(ALL_CITIES) else (", ".join(sel_cities) or "None")
-        band_txt = "All bands" if len(sel_bands) == len(ALL_BANDS) else (", ".join(sel_bands) or "None")
-        grp_txt = "All groups" if len(sel_groups) == len(ALL_GROUPS) else (", ".join(sel_groups) or "None")
-        st.caption(f"Selected: {city_txt} | {band_txt} | W{w_start}–W{w_end} | {grp_txt}")
+            city_txt = "All cities" if len(sel_cities) == len(ALL_CITIES) else (", ".join(sel_cities) or "None")
+            band_txt = "All bands" if len(sel_bands) == len(ALL_BANDS) else (", ".join(sel_bands) or "None")
+            grp_txt = "All groups" if len(sel_groups) == len(ALL_GROUPS) else (", ".join(sel_groups) or "None")
+            st.caption(f"Selected: {city_txt} | {band_txt} | W{w_start}–W{w_end} | {grp_txt}")
     else:
         sel_cities = st.session_state.get("sel_cities", ALL_CITIES)
         sel_bands = st.session_state.get("sel_bands", ALL_BANDS)
         w_start, w_end = st.session_state.get("week_range", (9, 16))
         sel_weeks = list(range(w_start, w_end + 1))
         sel_groups = st.session_state.get("sel_groups", ALL_GROUPS)
-        st.markdown(
-            f"""
-            <div class="owl-card">
-                <strong>Key facts</strong>
-                <p style="font-size:0.86rem;margin-top:8px;">Filters do not apply on <strong>{page}</strong>.</p>
-                <p style="font-size:0.84rem;color:var(--muted);margin-bottom:4px;"><strong>Period:</strong> {DATA_PERIOD}</p>
-                <p style="font-size:0.84rem;color:var(--muted);margin-bottom:4px;"><strong>Night band:</strong> 00:00–03:59 IST</p>
-                <p style="font-size:0.84rem;color:var(--muted);margin-bottom:0;"><strong>Store cost:</strong> ₹2,300 / night store</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        with st.container(border=True):
+            st.markdown("**:material/info: Key facts**")
+            st.write(f"Filters do not apply on **{page}**.")
+            st.caption(f"**Period:** {DATA_PERIOD}")
+            st.caption("**Night band:** 00:00–03:59 IST")
+            st.caption("**Store cost:** ₹2,300 / night store")
 
 filtered = m.filter_orders(orders_all, sel_cities, sel_bands, sel_weeks, sel_groups)
 
@@ -356,8 +351,11 @@ with main_col:
 
         if "wi_stores" not in st.session_state:
             st.session_state["wi_stores"] = night_store_ids
+        if "wi_fee" not in st.session_state:
             st.session_state["wi_fee"] = 25
+        if "wi_retention" not in st.session_state:
             st.session_state["wi_retention"] = 93.1
+        if "wi_cost" not in st.session_state:
             st.session_state["wi_cost"] = 2300
 
         with sub[0]:
@@ -392,8 +390,8 @@ with main_col:
                 st.write("`profit = sum(store_orders * retention * city_margin_before_store_cost - 56 * store_cost)`.")
 
         with sub[1]:
-            curves, be_df = m.breakeven_explorer(orders_all, st.session_state["wi_cost"])
-            cur_ret = st.session_state["wi_retention"]
+            curves, be_df = m.breakeven_explorer(orders_all, store_cost_night)
+            cur_ret = retention
             st.write(
                 f"Bengaluru breaks even near {be_df.loc['Bengaluru', 'breakeven_retention_pct']:.1f}% retention and Mumbai near "
                 f"{be_df.loc['Mumbai', 'breakeven_retention_pct']:.1f}%; Gurugram ({be_df.loc['Gurugram', 'breakeven_retention_pct']:.0f}%) "

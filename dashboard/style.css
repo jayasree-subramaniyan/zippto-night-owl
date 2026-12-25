@@ -60,7 +60,7 @@ a {
     display: flex !important;
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
-    gap: 6px !important;
+    gap: 4px !important;
 }
 [data-testid="stPills"] button {
     border-radius: 999px !important;
@@ -69,6 +69,8 @@ a {
     color: var(--text) !important;
     white-space: nowrap !important;
     flex: 0 0 auto !important;
+    font-size: 0.82rem !important;
+    padding: 4px 10px !important;
 }
 [data-testid="stPills"] button[aria-selected="true"],
 [data-testid="stPills"] button[kind="pillsActive"] {
