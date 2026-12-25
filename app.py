@@ -1,6 +1,7 @@
 """Night Owl — Clean, minimal warm web-app UI (UI only)."""
 
 import base64
+import importlib
 import pathlib
 
 import plotly.express as px
@@ -9,6 +10,10 @@ import streamlit as st
 
 from dashboard import metrics as m
 from dashboard import theme as th
+
+# Reload local modules so Streamlit Cloud hot-reloads never use stale sys.modules.
+importlib.reload(m)
+importlib.reload(th)
 
 HERE = pathlib.Path(__file__).resolve().parent
 LOGO_PATH = HERE / "assets" / "logo_owl.png"
