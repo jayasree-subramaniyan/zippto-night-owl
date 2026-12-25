@@ -2,3 +2,5 @@ pytest
 pandas
 matplotlib
 scipy
+streamlit==1.69.0
+plotly==7.3.0

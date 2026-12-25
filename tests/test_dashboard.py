@@ -1,0 +1,59 @@
+"""Tests for dashboard/metrics.py pure pandas functions."""
+
+import pytest
+from dashboard import metrics as m
+
+
+@pytest.fixture(scope="module")
+def data():
+    orders = m.load_orders("app_data")
+    stores = m.load_stores("app_data")
+    return orders, stores
+
+
+def test_default_since_launch_overview_matches_answers(data):
+    orders, _ = data
+    filtered = m.filter_orders(
+        orders,
+        cities=m.CITY_ORDER,
+        hour_bands=m.BAND_ORDER,
+        weeks=list(range(9, 17)),
+        experiment_groups=["free_delivery", "control"],
+    )
+    kpis = m.overview_kpis(filtered)
+    assert kpis["night"]["orders"] == 29343
+    assert kpis["night"]["aov"] == pytest.approx(475.08, abs=0.01)
+    assert kpis["night"]["margin_per_order"] == pytest.approx(-21.52, abs=0.01)
+    assert kpis["night"]["on_time_pct"] == pytest.approx(80.31, abs=0.01)
+    assert kpis["day"]["aov"] == pytest.approx(575.30, abs=0.01)
+    assert kpis["day"]["margin_per_order"] == pytest.approx(97.17, abs=0.01)
+    assert kpis["day"]["on_time_pct"] == pytest.approx(66.58, abs=0.01)
+
+
+def test_empty_filter_handling(data):
+    orders, stores = data
+    empty = m.filter_orders(orders, [], m.BAND_ORDER, [9], ["control"])
+    assert empty.empty
+    kpis = m.overview_kpis(empty)
+    assert kpis["night"]["orders"] == 0
+    wf, hm, _ = m.night_pnl(empty)
+    assert wf == {}
+    assert hm.empty
+    dd = m.drilldown_summary(empty, "city")
+    assert dd.empty
+
+
+def test_store_performance_and_what_if(data):
+    orders, stores = data
+    post = m.filter_orders(orders, m.CITY_ORDER, m.BAND_ORDER, list(range(9, 17)), ["free_delivery", "control"])
+    st_df = m.store_performance(post, stores)
+    assert len(st_df) == 16
+    assert st_df.loc[st_df["profit"] > 0, "store_id"].tolist() == ["SBEN01"]
+
+    blr_mum = stores.loc[
+        (stores["night_enabled"].astype(str) == "True") & (stores["city"].isin(["Bengaluru", "Mumbai"])),
+        "store_id",
+    ].tolist()
+    wi = m.what_if_scenario(orders, stores, blr_mum, night_fee=25, retention_pct=93.1, store_cost_per_night=2300.0)
+    assert wi["projected_profit"] == pytest.approx(66647.51, abs=500.0)
+    assert wi["actual_profit"] == pytest.approx(-631513.43, abs=10.0)
