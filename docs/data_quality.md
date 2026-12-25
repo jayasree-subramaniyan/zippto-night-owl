@@ -16,7 +16,7 @@ Generated directly from the cleaned SQLite pipeline (`sql/01_clean.sql`).
 ## Data Quality Issues & Fixes
 
 ### 1. Duplicate Rows
-- **What it is**: Exact duplicate rows sharing the same `order_id` across order and refund records.
+- **What it is**: Duplicate rows sharing the same `order_id` across order and refund records—1,133 exact raw copies and 2,569 non-exact copies differing in timestamp timezone (775), city spelling (1,022), or both (772).
 - **Rows affected**: 3,702 duplicate rows (3,579 order rows and 123 refund rows).
 - **Fix**: `ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY created_ist)` keeping `rn = 1` in `dedup`.
 - **Why that fix**: Deduplication runs *after* timezone and city standardization so UTC and IST copies of the same order match identically (0 conflicting duplicates remain).

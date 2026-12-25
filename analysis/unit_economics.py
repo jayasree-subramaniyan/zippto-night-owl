@@ -135,6 +135,32 @@ def fee_scenarios(night_df, factors=(1.0, 0.931, 0.838, 0.744)):
     return pd.DataFrame(rows)
 
 
+def city_fee_split(night_df, f=0.931):
+    """Compute Bengaluru vs Mumbai fee scenario profit for W1-8 (56 nights) and W5-8 (28 nights)."""
+    ctrl_cm0 = night_df[night_df["experiment_group"] == "control"].groupby("city")["cm0"].mean()
+    rows = []
+    for period, sub, nights in [
+        ("weeks_1_8", night_df, 56),
+        ("weeks_5_8", night_df[night_df["week"] >= 5], 28),
+    ]:
+        orders = sub.groupby("city")["order_id"].count()
+        fixed_cost = NIGHT_STORES_PER_CITY * nights * STORE_COST_PER_NIGHT
+        for city in ("Bengaluru", "Mumbai"):
+            cm0_total = float(orders[city] * f * ctrl_cm0[city])
+            rows.append(
+                {
+                    "period": period,
+                    "city": city,
+                    "volume_factor": f,
+                    "projected_orders": float(orders[city] * f),
+                    "control_cm0": float(ctrl_cm0[city]),
+                    "fixed_store_cost": fixed_cost,
+                    "profit": cm0_total - fixed_cost,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def run_unit_economics(data_dir="data"):
     """Run all Part A calculations, save CSVs, charts, and docs/unit_economics.md."""
     out_dir = ROOT / "outputs"
@@ -159,8 +185,9 @@ def run_unit_economics(data_dir="data"):
     # 2. Per night store (8 weeks)
     stores_8w = store_economics(night_df, stores, nights=NIGHTS_TOTAL)
 
-    # 3. Fee scenarios
+    # 3. Fee scenarios (including BLR vs MUM split for W1-8 and W5-8)
     scenarios = fee_scenarios(night_df)
+    city_split = city_fee_split(night_df)
 
     # 4. Stability check (weeks 1-4 vs weeks 5-8)
     s_1_4 = store_economics(night_df[night_df["week"] <= 4], stores, nights=28)
@@ -175,6 +202,7 @@ def run_unit_economics(data_dir="data"):
     by_city_band.to_csv(out_dir / "margin_by_city_band.csv", index=False)
     stores_8w.to_csv(out_dir / "night_store_economics.csv", index=False)
     scenarios.to_csv(out_dir / "night_fee_scenarios.csv", index=False)
+    city_split.to_csv(out_dir / "city_fee_split.csv", index=False)
     stability.to_csv(out_dir / "night_store_stability.csv", index=False)
 
     # Charts
@@ -189,6 +217,7 @@ def run_unit_economics(data_dir="data"):
         "by_city_band": by_city_band,
         "stores_8w": stores_8w,
         "scenarios": scenarios,
+        "city_split": city_split,
         "stability": stability,
         "total_night_cm": night_df["cm"].sum(),
     }
@@ -283,7 +312,7 @@ def _write_report(df, night_df, by_band, by_city_band, stores_8w, scenarios, sta
 
     lines += [
         "",
-        f"- Night orders earn **₹{n['cm0']:.2f}** before fixed store costs (`CM0`), but fixed store cost (**₹{n['store_cost']:.2f}/order**) turns net contribution (`CM`) to **-₹{abs(n['cm']):.2f}/order**, or **₹{total_night_cm:,.2f}** total over 8 weeks.",
+        f"- Night orders earn **₹{n['cm0']:.2f}** before fixed store costs (`CM0`), but fixed store cost (**₹{n['store_cost']:.2f}/order**) turns net contribution (`CM`) to **-₹{abs(n['cm']):.2f}/order**, or **-₹{abs(total_night_cm):,.2f}** total over 8 weeks.",
         "",
         "![Night Order Margin Waterfall](charts/night_margin_waterfall.png)",
         "",

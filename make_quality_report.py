@@ -33,6 +33,25 @@ def generate_report(data_dir="data", out_path=None):
     )
     dup_orders = dup_breakdown.get(0, 0)
     dup_refunds = dup_breakdown.get(1, 0)
+    exact_dups, non_exact_dups, diff_ts, diff_city, diff_both = db.execute(
+        """
+        WITH g AS (
+            SELECT order_id, COUNT(*) AS cnt,
+                   COUNT(DISTINCT created_at) AS d_ts,
+                   COUNT(DISTINCT city) AS d_city
+            FROM raw_orders
+            GROUP BY order_id
+            HAVING cnt > 1
+        )
+        SELECT
+            SUM(CASE WHEN d_ts = 1 AND d_city = 1 THEN cnt - 1 ELSE 0 END),
+            SUM(CASE WHEN d_ts > 1 OR d_city > 1 THEN cnt - 1 ELSE 0 END),
+            SUM(CASE WHEN d_ts > 1 AND d_city = 1 THEN cnt - 1 ELSE 0 END),
+            SUM(CASE WHEN d_ts = 1 AND d_city > 1 THEN cnt - 1 ELSE 0 END),
+            SUM(CASE WHEN d_ts > 1 AND d_city > 1 THEN cnt - 1 ELSE 0 END)
+        FROM g
+        """
+    ).fetchone()
 
     # Issue 2: City spellings
     raw_city_variants = db.execute("SELECT COUNT(DISTINCT city) FROM raw_orders").fetchone()[0]
@@ -93,7 +112,7 @@ def generate_report(data_dir="data", out_path=None):
         "## Data Quality Issues & Fixes",
         "",
         "### 1. Duplicate Rows",
-        f"- **What it is**: Exact duplicate rows sharing the same `order_id` across order and refund records.",
+        f"- **What it is**: Duplicate rows sharing the same `order_id` across order and refund records—{exact_dups:,} exact raw copies and {non_exact_dups:,} non-exact copies differing in timestamp timezone ({diff_ts:,}), city spelling ({diff_city:,}), or both ({diff_both:,}).",
         f"- **Rows affected**: {dups_removed:,} duplicate rows ({dup_orders:,} order rows and {dup_refunds:,} refund rows).",
         "- **Fix**: `ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY created_ist)` keeping `rn = 1` in `dedup`.",
         "- **Why that fix**: Deduplication runs *after* timezone and city standardization so UTC and IST copies of the same order match identically (0 conflicting duplicates remain).",

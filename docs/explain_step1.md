@@ -12,7 +12,7 @@ This guide explains how `sql/01_clean.sql` turns raw order logs into clean unit 
 
 2. **`dedup` (Remove duplicate rows)**
    - **What it does**: Uses `ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY created_ist)` and keeps `rn = 1`.
-   - **Why second**: Removes 3,702 exact duplicate rows (3,579 order rows and 123 refund rows) before any filtering or aggregation so no order or refund is double-counted.
+   - **Why second**: Removes 3,702 duplicate rows (3,579 order rows and 123 refund rows; 1,133 exact raw copies and 2,569 differing in timezone or city spelling) before any filtering or aggregation so no order or refund is double-counted.
 
 3. **`no_test` (Remove test orders)**
    - **What it does**: Filters `WHERE is_test = 'False'`.

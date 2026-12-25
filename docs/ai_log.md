@@ -41,3 +41,12 @@ Real issues and corrections encountered during this session:
    - **What was wrong**: `build_docs.py` (at repo root) used `pathlib.Path(__file__).resolve().parent.parent`, which pointed one directory above the repo (`Desktop/` instead of `Desktop/india AI/`), causing `FileNotFoundError` on `outputs/margin_by_band.csv`.
    - **How it was found**: Immediate `FileNotFoundError` on first run of `build_docs.py`.
    - **How it was fixed**: Changed `ROOT` to `pathlib.Path(__file__).resolve().parent` and switched `import fitz` to `import pymupdf` to clear the deprecation warning.
+
+9. **Second-model review (Claude) findings: SRM label, duplicate exactness, hardcoded test count, and Mumbai probation**
+   - **What was wrong**:
+     1. `build_docs.py` mislabelled the pre-orders balance p-value (`0.826`) as `SRM p` (actual `SRM p = 0.339`).
+     2. `docs/data_quality.md` and `docs/explain_step1.md` described all `3,702` duplicate rows as exact raw copies, whereas `2,569` differed in timezone or city spelling and only `1,133` were exact raw copies.
+     3. `build_docs.py` / `docs/report.md` hardcoded `17 tests`.
+     4. The initial recommendation lumped Bengaluru and Mumbai together, hiding that Mumbai is only break-even (+Rs 2,200 in W1–8 and -Rs 2,900 in W5–8 at 93.1% retention).
+   - **How it was found**: Second-model review (Claude).
+   - **How it was fixed**: Saved `srm_p` into `outputs/experiment_summary.csv`, computed the exact vs. non-exact duplicate split in `make_quality_report.py`, removed hardcoded test counts, and split the recommendation into **Keep Bengaluru** vs. **Mumbai 4-week probation** across `analysis/unit_economics.py`, `app.py`, `README.md`, `cfo_memo`, and `report`.

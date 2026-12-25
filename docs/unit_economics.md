@@ -12,7 +12,7 @@ All metrics cover **delivered orders since launch** (2026-09-28 onwards, 56 nigh
 | evening | 59,747 | 573.48 | 11.77 | 138.58 | 34.00 | 7.00 | 97.58 | 0.00 | 97.58 |
 | late | 14,656 | 575.48 | 11.74 | 139.02 | 42.00 | 7.00 | 90.02 | 0.00 | 90.02 |
 
-- Night orders earn **₹48.71** before fixed store costs (`CM0`), but fixed store cost (**₹70.23/order**) turns net contribution (`CM`) to **-₹21.52/order**, or **₹-631,513.43** total over 8 weeks.
+- Night orders earn **₹48.71** before fixed store costs (`CM0`), but fixed store cost (**₹70.23/order**) turns net contribution (`CM`) to **-₹21.52/order**, or **-₹631,513.43** total over 8 weeks.
 
 ![Night Order Margin Waterfall](charts/night_margin_waterfall.png)
 

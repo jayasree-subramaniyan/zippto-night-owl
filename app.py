@@ -228,7 +228,7 @@ with tabs[3]:
         st.session_state["wi_retention"] = 93.0
         st.session_state["wi_cost"] = 2300
 
-    st.button("Apply recommended plan", on_click=apply_recommended_plan)
+    st.button("Apply recommended plan (BLR keep, MUM 4w probation, ₹25)", on_click=apply_recommended_plan)
     wc1, wc2, wc3, wc4 = st.columns(4)
     open_stores = wc1.multiselect("Open Night Stores", night_store_ids, key="wi_stores")
     night_fee = wc2.radio("Night Delivery Fee (₹)", [25, 0], horizontal=True, key="wi_fee")
@@ -254,7 +254,7 @@ with tabs[3]:
 # --- TAB 5: EXPERIMENT ---
 with tabs[4]:
     st.info("Note: This tab reads pre-computed user-level results from `outputs/` (`N = 42,000` assigned users) and ignores the global sidebar filters.")
-    st.dataframe(exp_summary.round(4), width="stretch")
+    st.dataframe(exp_summary[exp_summary["metric"] != "srm"].round(4), width="stretch")
 
     w_only = exp_weekly[exp_weekly["period"].str.startswith("week_")].copy()
     w_only["err_high"] = w_only["lift_ci_high"] - w_only["lift_pct"]

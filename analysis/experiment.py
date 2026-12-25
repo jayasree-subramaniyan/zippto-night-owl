@@ -153,7 +153,17 @@ def run_experiment(data_dir="data"):
     srm_stat, srm_p = stats.chisquare([n_free, n_ctrl], [len(df) / 2, len(df) / 2])
 
     # Core user-level metrics + balance + margin (fixed store cost excluded: independent of group)
+    srm_row = {
+        "metric": "srm",
+        "free_mean": float(n_free),
+        "control_mean": float(n_ctrl),
+        "diff": float(n_free - n_ctrl),
+        "ci_low": np.nan,
+        "ci_high": np.nan,
+        "p_value": float(srm_p),
+    }
     metrics = [
+        srm_row,
         welch_test(df, "pre_orders"),
         welch_test(df, "pre_gmv"),
         welch_test(df, "night_conv"),

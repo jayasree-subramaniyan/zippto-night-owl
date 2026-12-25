@@ -69,6 +69,12 @@ def test_fee_scenarios(ue):
     assert bm_931["profit"] == pytest.approx(66100.0, abs=1000.0)
     assert bm_838["profit"] == pytest.approx(-43500.0, abs=1000.0)
 
+    cs = ue["city_split"].set_index(["period", "city"])
+    assert cs.loc[("weeks_1_8", "Bengaluru"), "profit"] == pytest.approx(64500.0, abs=1000.0)
+    assert cs.loc[("weeks_1_8", "Mumbai"), "profit"] == pytest.approx(2200.0, abs=1000.0)
+    assert cs.loc[("weeks_5_8", "Bengaluru"), "profit"] == pytest.approx(21200.0, abs=1000.0)
+    assert cs.loc[("weeks_5_8", "Mumbai"), "profit"] == pytest.approx(-2900.0, abs=1000.0)
+
 
 def test_experiment_metrics_and_cuped(exp):
     assert exp["n_free"] == 21098
