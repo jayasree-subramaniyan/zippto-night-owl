@@ -479,19 +479,21 @@ Live URL: [{DASHBOARD_URL}]({DASHBOARD_URL})
     )
     img(ROOT / "docs" / "charts" / "weekly_lift_ci.png", w=160)
 
-    # PAGE 7-9: M5 Live Dashboard & 6 ui2 Light-Theme Screenshots (2 per page)
+    # PAGE 7-10: M5 Live Dashboard & 8 Light-Theme Screenshots (2 per page, no orphan headings)
     pdf.add_page()
-    h1("M5. Interactive Dashboard (Night Owl Warm Portal)")
+    h1("M5. Interactive Dashboard (Formal Portal, 8 Tabs)")
     p(f"Live Dashboard URL: {DASHBOARD_URL}")
     for idx, (cap, fname) in enumerate([
-        ("Page 1: Home", "ui2_light/page1_home.png"),
-        ("Page 2: Performance", "ui2_light/page2_performance.png"),
-        ("Page 3: Economics (Night Economics & Stores)", "ui2_light/page3_economics.png"),
-        ("Page 4: Planner (Scenario, Break-Even, Forecast)", "ui2_light/page4_planner.png"),
-        ("Page 5: Experiment", "ui2_light/page5_experiment.png"),
-        ("Page 6: Records (Paginated Drill-Down)", "ui2_light/page6_records.png"),
+        ("Tab 1: Summary", "tab1_summary.png"),
+        ("Tab 2: Performance", "tab2_performance.png"),
+        ("Tab 3: Night Economics", "tab3_night_economics.png"),
+        ("Tab 4: Stores", "tab4_stores.png"),
+        ("Tab 5: Scenario (Recommended Plan)", "tab5_scenario.png"),
+        ("Tab 6: Experiment", "tab6_experiment.png"),
+        ("Tab 7: Forecast", "tab7_forecast.png"),
+        ("Tab 8: Records", "tab8_records.png"),
     ]):
-        if idx in (2, 4):
+        if idx in (2, 4, 6):
             pdf.add_page()
         h2(cap)
         img(ROOT / "docs" / "screenshots" / fname, w=150)

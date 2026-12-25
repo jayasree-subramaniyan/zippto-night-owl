@@ -1,232 +1,62 @@
-/* Minimal warm web-app styling for Night Owl (uses variables from dashboard/theme.py) */
+/* Formal, clean information-portal styling for Zippto Night Owl */
 
-/* Hide Streamlit sidebar and top chrome */
-[data-testid="stSidebar"], [data-testid="collapsedControl"] {
-    display: none !important;
-}
-[data-testid="stHeader"] {
-    background-color: var(--bg) !important;
-    height: 2.2rem;
-}
-
-/* Page background, typography, and generous container spacing */
-.stApp, [data-testid="stAppViewContainer"] {
-    background-color: var(--bg) !important;
-    color: var(--text) !important;
+.stApp {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+/* Reduce empty space above the header */
 .block-container {
-    padding-top: 2.6rem !important;
-    padding-bottom: 2rem !important;
-    max-width: 1320px;
-}
-h1, h2, h3, h4, p, label {
-    color: var(--text);
-}
-[data-testid="stCaptionContainer"] *, .stCaption {
-    color: var(--muted) !important;
-}
-a {
-    color: var(--accent) !important;
+    padding-top: 1.2rem !important;
 }
 
-/* Top bar & horizontally scrollable nav row on mobile */
-.owl-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 16px;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow);
-}
-.owl-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    white-space: nowrap;
-}
-.owl-brand-name {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--text);
-}
-
-/* Navigation pills: single horizontally-scrollable row on mobile, light amber active pill */
-[data-testid="stPills"] > div {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    gap: 4px !important;
-}
-[data-testid="stPills"] button {
-    border-radius: 999px !important;
-    border: 1px solid var(--border) !important;
-    background-color: var(--card) !important;
-    color: var(--text) !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
-    font-size: 0.82rem !important;
-    padding: 4px 10px !important;
-}
-[data-testid="stPills"] button[aria-selected="true"],
-[data-testid="stPills"] button[kind="pillsActive"] {
-    background-color: var(--pill-active) !important;
-    border-color: var(--accent) !important;
-    color: var(--text) !important;
-    font-weight: 600 !important;
-}
-
-/* 12px radius cards with thin border and soft shadow */
-div[data-testid="stMetric"] {
-    background-color: var(--card) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 12px !important;
-    padding: 14px 16px !important;
-    box-shadow: var(--shadow) !important;
-}
-.owl-card {
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
+/* Full-width navy header banner */
+.portal-header {
+    background-color: #0B3D6B;
+    color: #FFFFFF;
+    padding: 16px 22px;
+    border-radius: 4px;
     margin-bottom: 14px;
-    box-shadow: var(--shadow);
 }
-.owl-badge {
-    display: inline-block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 2px 9px;
-    border-radius: 999px;
-}
-.owl-badge-keep { background-color: var(--green-bg); color: var(--green) !important; }
-.owl-badge-prob { background-color: var(--amber-bg); color: var(--amber) !important; }
-.owl-badge-pause { background-color: var(--red-bg); color: var(--red) !important; }
-
-/* Remove all blue from Streamlit widgets, focus rings, sliders, checkboxes, tabs */
-*:focus, *:focus-visible {
-    outline-color: var(--accent) !important;
-    box-shadow: none !important;
-}
-[data-baseweb="select"] > div,
-[data-baseweb="select"] > div > div,
-div[data-baseweb="input"] > div,
-input, textarea {
-    background-color: var(--input-bg) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
-    border-radius: 8px !important;
-}
-[data-baseweb="select"] svg {
-    fill: var(--text) !important;
-    color: var(--text) !important;
-}
-[data-baseweb="tag"] {
-    background-color: var(--card-alt) !important;
-    color: var(--text) !important;
-    border: 1px solid var(--border) !important;
-}
-[data-baseweb="tag"] span, [data-baseweb="tag"] svg {
-    color: var(--text) !important;
-    fill: var(--text) !important;
-}
-div[data-baseweb="popover"],
-div[data-baseweb="popover"] > div,
-[data-testid="stSelectboxVirtualDropdown"],
-[data-testid="stSelectboxVirtualDropdown"] *,
-[role="listbox"], [role="listbox"] *,
-li[role="option"] {
-    background-color: var(--card) !important;
-    color: var(--text) !important;
-}
-li[role="option"]:hover, li[aria-selected="true"] {
-    background-color: var(--card-alt) !important;
-}
-button[kind="secondary"], button[data-testid="stBaseButton-secondary"] {
-    background-color: var(--card-alt) !important;
-    color: var(--text) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 8px !important;
-}
-button[kind="primary"], button[data-testid="stBaseButton-primary"] {
-    background-color: var(--accent) !important;
+.portal-header h1 {
     color: #FFFFFF !important;
-    border-color: var(--accent) !important;
-    border-radius: 8px !important;
+    font-size: 1.55rem;
+    margin: 0 0 4px 0;
+    font-weight: 700;
 }
-button[data-testid="stNumberInputStepDown"],
-button[data-testid="stNumberInputStepUp"] {
-    background-color: var(--card-alt) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
-}
-details, [data-testid="stExpander"],
-details > summary, details[open] > summary,
-[data-testid="stExpander"] summary {
-    background-color: var(--card) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
-    border-radius: 12px !important;
-}
-button[data-baseweb="tab"] {
-    color: var(--muted) !important;
-}
-button[data-baseweb="tab"][aria-selected="true"] {
-    color: var(--accent) !important;
-    border-bottom-color: var(--accent) !important;
-}
-code, pre {
-    background-color: var(--card-alt) !important;
-    color: var(--text) !important;
-    border: 1px solid var(--border) !important;
-}
-div[data-testid="stMetricDelta"] {
-    background-color: var(--card-alt) !important;
-    color: var(--text) !important;
-    border-radius: 6px;
-    padding: 2px 6px;
+.portal-header p {
+    color: #E2E8F0;
+    font-size: 0.92rem;
+    margin: 0;
 }
 
-/* Styled HTML tables */
-.owl-table-wrap {
-    overflow-x: auto;
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    margin-bottom: 14px;
-    box-shadow: var(--shadow);
+/* Section headings in navy */
+h2, h3 {
+    color: #0B3D6B !important;
 }
-.owl-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.81rem;
-    color: var(--text);
+
+/* Subtle light-grey callout box with crisp border */
+.portal-box {
+    background-color: #F4F6F8;
+    border: 1px solid #D0D7DE;
+    border-left: 4px solid #0B3D6B;
+    border-radius: 4px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    color: #0F172A;
+    font-size: 0.95rem;
 }
-.owl-table th {
-    background-color: var(--card-alt);
-    color: var(--text);
-    text-align: left;
-    padding: 7px 8px;
-    border-bottom: 1px solid var(--border);
-    font-weight: 600;
-    white-space: nowrap;
+
+/* Formal footer */
+.portal-footer {
+    background-color: #F4F6F8;
+    border-top: 1px solid #D0D7DE;
+    padding: 12px 16px;
+    margin-top: 24px;
+    font-size: 0.85rem;
+    color: #334155;
+    border-radius: 4px;
 }
-.owl-table td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--border);
-    color: var(--text);
-    white-space: nowrap;
+.portal-footer a {
+    color: #0B3D6B;
+    text-decoration: underline;
 }
-.owl-table td:first-child {
-    white-space: normal;
-}
-.owl-table tr:last-child td {
-    border-bottom: none;
-}
-.owl-pos { color: var(--green) !important; font-weight: 600; }
-.owl-neg { color: var(--red) !important; font-weight: 600; }
-.owl-warn { color: var(--amber) !important; font-weight: 600; }
