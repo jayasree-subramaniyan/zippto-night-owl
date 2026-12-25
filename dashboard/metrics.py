@@ -8,6 +8,15 @@ CITY_ORDER = ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"]
 LAUNCH_START = pd.Timestamp("2026-08-03")
 
 
+def fmt_inr(val):
+    """Format INR values consistently with leading sign and lakh (L) suffix >= 1 lakh."""
+    sign = "-" if val < 0 else ""
+    av = abs(val)
+    if av >= 100_000:
+        return f"{sign}₹{av / 100_000:,.2f} L"
+    return f"{sign}₹{av:,.2f}"
+
+
 def assign_hour_band(hour):
     """Map IST hour (0-23) to one of the 5 hour bands."""
     if hour < 4:
@@ -70,17 +79,9 @@ def filter_orders(df, cities, hour_bands, weeks, experiment_groups):
 
 
 def _band_kpis(sub):
-    """Compute overview KPIs for a single band slice."""
+    """Compute overview KPIs for a single band slice (None when empty)."""
     if sub.empty:
-        return {
-            "orders": 0,
-            "gmv": 0.0,
-            "net_gmv": 0.0,
-            "aov": 0.0,
-            "margin_per_order": 0.0,
-            "repeat_rate": 0.0,
-            "on_time_pct": 0.0,
-        }
+        return None
     cust_counts = sub.groupby("customer_id")["order_id"].count()
     return {
         "orders": int(len(sub)),
@@ -148,8 +149,8 @@ def night_pnl(df):
         worst_city = city_cm.idxmin()
         verdict = (
             f"Late-night orders are **{status} money**: average CM is "
-            f"**₹{waterfall['cm']:+.2f}/order** (total **₹{waterfall['total_cm']:,.0f}**), "
-            f"with **{worst_city}** weakest at **₹{city_cm[worst_city]:+.2f}/order**."
+            f"**{fmt_inr(waterfall['cm'])}/order** (total **{fmt_inr(waterfall['total_cm'])}**), "
+            f"with **{worst_city}** weakest at **{fmt_inr(city_cm[worst_city])}/order**."
         )
 
     if df.empty:
@@ -168,7 +169,10 @@ def store_performance(df, stores, store_cost_per_night=2300.0):
     """Per-night-store performance using actual store cost (nights * 2300)."""
     night_stores = stores[stores["night_enabled"].astype(str) == "True"][["store_id", "city"]].copy()
     night_df = df[df["band"] == "night"]
-    n_nights = max(1, int(df.loc[df["since_launch"] == 1, "date"].nunique())) if not df.empty else 56
+    n_nights = int(df.loc[df["since_launch"] == 1, "date"].nunique()) if not df.empty else 0
+    if n_nights == 0 or night_df.empty:
+        return pd.DataFrame()
+    night_stores = night_stores[night_stores["city"].isin(df["city"].unique())].copy()
 
     agg = (
         night_df.groupby(["store_id", "city"], as_index=False)

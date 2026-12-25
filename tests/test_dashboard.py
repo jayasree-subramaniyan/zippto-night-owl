@@ -35,12 +35,31 @@ def test_empty_filter_handling(data):
     empty = m.filter_orders(orders, [], m.BAND_ORDER, [9], ["control"])
     assert empty.empty
     kpis = m.overview_kpis(empty)
-    assert kpis["night"]["orders"] == 0
+    assert kpis["night"] is None
+    assert kpis["day"] is None
     wf, hm, _ = m.night_pnl(empty)
     assert wf == {}
     assert hm.empty
+    assert m.store_performance(empty, stores).empty
     dd = m.drilldown_summary(empty, "city")
     assert dd.empty
+
+
+def test_prelaunch_only_has_no_night_metrics(data):
+    orders, stores = data
+    pre = m.filter_orders(orders, m.CITY_ORDER, m.BAND_ORDER, list(range(1, 9)), ["free_delivery", "control"])
+    kpis = m.overview_kpis(pre)
+    assert kpis["night"] is None
+    assert kpis["day"]["orders"] > 0
+    assert m.store_performance(pre, stores).empty
+
+
+def test_single_city_store_performance_filters_stores(data):
+    orders, stores = data
+    blr = m.filter_orders(orders, ["Bengaluru"], m.BAND_ORDER, list(range(9, 17)), ["free_delivery", "control"])
+    st_df = m.store_performance(blr, stores)
+    assert len(st_df) == 4
+    assert set(st_df["city"]) == {"Bengaluru"}
 
 
 def test_store_performance_and_what_if(data):

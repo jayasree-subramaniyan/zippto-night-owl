@@ -8,6 +8,7 @@ from dashboard import metrics as m
 
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 st.title("Zippto Night Owl: Late-Night Delivery & Experiment Dashboard")
+fmt_inr = m.fmt_inr
 
 
 @st.cache_data
@@ -74,15 +75,24 @@ with tabs[0]:
             k = kpis[band_key]
             with col:
                 st.subheader(title)
-                r1 = st.columns(4)
+                if k is None:
+                    msg = (
+                        "No night orders in selection (night delivery launched in Week 9, 2026-09-28)."
+                        if band_key == "night"
+                        else "No day orders in selection."
+                    )
+                    st.info(msg)
+                    continue
+                r1 = st.columns(2)
                 r1[0].metric("Orders", f"{k['orders']:,}")
-                r1[1].metric("GMV", f"₹{k['gmv']:,.0f}")
-                r1[2].metric("Net GMV", f"₹{k['net_gmv']:,.0f}")
-                r1[3].metric("AOV", f"₹{k['aov']:,.2f}")
-                r2 = st.columns(3)
-                r2[0].metric("Margin / Order", f"₹{k['margin_per_order']:+.2f}")
-                r2[1].metric("Repeat Rate (2+)", f"{k['repeat_rate']:.2f}%")
-                r2[2].metric("On-time %", f"{k['on_time_pct']:.2f}%")
+                r1[1].metric("AOV", fmt_inr(k["aov"]))
+                r2 = st.columns(2)
+                r2[0].metric("GMV", fmt_inr(k["gmv"]))
+                r2[1].metric("Net GMV", fmt_inr(k["net_gmv"]))
+                r3 = st.columns(3)
+                r3[0].metric("Margin / Order", fmt_inr(k["margin_per_order"]))
+                r3[1].metric("Repeat Rate (2+)", f"{k['repeat_rate']:.2f}%")
+                r3[2].metric("On-time %", f"{k['on_time_pct']:.2f}%")
 
         trends = m.weekly_trends(filtered)
         if not trends.empty:
@@ -166,35 +176,42 @@ with tabs[2]:
     else:
         st.caption("Store cost uses actual night store cost (`nights × ₹2,300` per night-enabled store), not per-order allocation.")
         st_df = m.store_performance(filtered, stores_all)
-        fig_st = go.Figure()
-        fig_st.add_bar(
-            y=st_df["store_id"],
-            x=st_df["orders_per_night"],
-            orientation="h",
-            name="Orders / Night",
-        )
-        fig_st.add_scatter(
-            y=st_df["store_id"],
-            x=st_df["breakeven_per_night"],
-            mode="markers",
-            marker=dict(size=10, color="crimson"),
-            name="Break-even Orders / Night",
-        )
-        fig_st.update_layout(
-            title="Night Store Volume vs. Break-Even Orders / Night",
-            xaxis_title="Orders per Night",
-            yaxis_title="Store ID",
-            height=520,
-        )
-        st.plotly_chart(fig_st, width="stretch")
-        st.dataframe(
-            st_df[["store_id", "city", "orders", "nights", "orders_per_night", "breakeven_per_night", "avg_cm0", "actual_store_cost", "profit"]].round(2),
-            width="stretch",
-        )
+        if st_df.empty:
+            st.info("No night-store data in the current selection (night delivery launched in Week 9, 2026-09-28).")
+        else:
+            fig_st = go.Figure()
+            fig_st.add_bar(
+                y=st_df["store_id"],
+                x=st_df["orders_per_night"],
+                orientation="h",
+                name="Orders / Night",
+            )
+            fig_st.add_scatter(
+                y=st_df["store_id"],
+                x=st_df["breakeven_per_night"],
+                mode="markers",
+                marker=dict(size=10, color="crimson"),
+                name="Break-even Orders / Night",
+            )
+            fig_st.update_layout(
+                title="Night Store Volume vs. Break-Even Orders / Night",
+                xaxis_title="Orders per Night",
+                yaxis_title="Store ID",
+                height=520,
+            )
+            st.plotly_chart(fig_st, width="stretch")
+            st.dataframe(
+                st_df[["store_id", "city", "orders", "nights", "orders_per_night", "breakeven_per_night", "avg_cm0", "actual_store_cost", "profit"]].round(2),
+                width="stretch",
+            )
 
 # --- TAB 4: WHAT-IF ---
 with tabs[3]:
-    st.info("Note: This tab uses its own scenario controls below on **since-launch night orders** (56 nights), independent of the global sidebar filters.")
+    st.info(
+        "Note: This tab uses its own scenario controls below on **since-launch night orders** (56 nights) "
+        "and **ignores the global sidebar filters**. "
+        "**Default**: all 16 night stores open, ₹25 night fee (control-group CM0), 93% demand retained (`f = 0.931`), ₹2,300/night store cost."
+    )
     night_store_ids = sorted(stores_all.loc[stores_all["night_enabled"].astype(str) == "True", "store_id"].tolist())
     wc1, wc2, wc3, wc4 = st.columns(4)
     open_stores = wc1.multiselect("Open Night Stores", night_store_ids, default=night_store_ids)
@@ -202,18 +219,21 @@ with tabs[3]:
     retention = wc3.slider("Demand Retained (%)", 50, 110, 93)
     store_cost_night = wc4.number_input("Store Cost / Night (₹)", min_value=0, max_value=10000, value=2300, step=100)
 
-    wi = m.what_if_scenario(orders_all, stores_all, open_stores, night_fee, retention, store_cost_night)
-    m1, m2, m3 = st.columns(3)
-    m1.metric("What-if 8-Week Profit", f"₹{wi['projected_profit']:,.0f}", delta=f"₹{wi['projected_profit'] - wi['actual_profit']:,.0f} vs actual")
-    m2.metric("Actual 8-Week Night Profit", f"₹{wi['actual_profit']:,.0f}")
-    m3.metric("Projected Night Orders", f"{wi['projected_orders']:,.0f}", help=f"{wi['open_store_count']} open stores")
+    if not open_stores:
+        st.warning("Select at least one open night store to run the What-if scenario.")
+    else:
+        wi = m.what_if_scenario(orders_all, stores_all, open_stores, night_fee, retention, store_cost_night)
+        m1, m2, m3 = st.columns(3)
+        m1.metric("What-if 8-Week Profit", fmt_inr(wi["projected_profit"]), delta=f"{fmt_inr(wi['projected_profit'] - wi['actual_profit'])} vs actual")
+        m2.metric("Actual 8-Week Night Profit", fmt_inr(wi["actual_profit"]))
+        m3.metric("Projected Night Orders", f"{wi['projected_orders']:,.0f}", help=f"{wi['open_store_count']} open stores")
 
-    st.caption(
-        "Assumptions: ₹25 fee uses the control group's average night CM0 per city; ₹0 fee uses the free-delivery group's average night CM0. "
-        "Assumes store fixed cost is fully avoidable when closed and no demand shifts to/from day or other stores."
-    )
-    if not wi["by_store"].empty:
-        st.dataframe(wi["by_store"].round(2), width="stretch")
+        st.caption(
+            "Assumptions: ₹25 fee uses the control group's average night CM0 per city; ₹0 fee uses the free-delivery group's average night CM0. "
+            "Assumes store fixed cost is fully avoidable when closed and no demand shifts to/from day or other stores."
+        )
+        if not wi["by_store"].empty:
+            st.dataframe(wi["by_store"].round(2), width="stretch")
 
 # --- TAB 5: EXPERIMENT ---
 with tabs[4]:

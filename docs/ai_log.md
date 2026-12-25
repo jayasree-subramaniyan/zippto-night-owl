@@ -26,3 +26,13 @@ Real issues and corrections encountered during this session:
    - **What was wrong**: In `docs/charts/store_orders_vs_breakeven.png`, the bottom-right legend overlapped the `SHYD00`/`SHYD02` markers; in `docs/charts/weekly_lift_ci.png`, Week 8 (`-0.029%`) rendered as `-0.0%`; and `analysis/unit_economics.py` had a dead `if False` loop.
    - **How it was found**: Visually inspected every generated PNG chart and reviewed `analysis/unit_economics.py`.
    - **How it was fixed**: Moved the store chart legend above the plot (`bbox_to_anchor=(0.5, 1.09)`), formatted near-zero values as `0.0%`, and removed the dead loop.
+
+6. **Pre-launch night metrics showing `0` and `nan` break-even in Step 3**
+   - **What was wrong**: When filtering to pre-launch weeks (W1–W8), `_band_kpis()` returned `0.0` for all night KPIs, and `store_performance()` returned `nan` break-even and `-2300` profit.
+   - **How it was found**: Code review of Step 3 edge cases before browser testing.
+   - **How it was fixed**: Updated `_band_kpis()` to return `None` when empty (displaying a "no night orders" info message) and `store_performance()` to return an empty DataFrame when `n_nights == 0`, plus added regression tests in `tests/test_dashboard.py`.
+
+7. **KPI card ellipsis truncation, inconsistent ₹/lakh formatting, and unfiltered city stores in Tab 3**
+   - **What was wrong**: During the live browser check at 1280×800, Overview's 4-column KPI row truncated (`29,...`, `₹1...`), Night P&L verdict used raw `₹-631,513` instead of lakhs, and filtering City to `Bengaluru` still showed all 16 stores in Tab 3.
+   - **How it was found**: Visual inspection in the browser subagent on `http://localhost:8501`.
+   - **How it was fixed**: Switched Overview KPIs to `2+2+3` columns, unified `fmt_inr()` with leading minus and lakh (`L`) formatting, filtered `store_performance()` to cities present in `df`, added a regression test, and re-verified in the browser.
