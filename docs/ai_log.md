@@ -21,3 +21,8 @@ Real issues and corrections encountered during this session:
    - **What was wrong**: In `test_repeat_refund_and_experiment`, `exp_rows` was initially drafted with `dict(db.execute(...).fetchall())` on a 3-column query (`g, per_user, lift_pct`), which fails `dict()` key-value unpacking, and left the old block in place when adding the dict comprehension.
    - **How it was found**: Caught during immediate file review before running `pytest`.
    - **How it was fixed**: Removed the broken `dict(...)` block and kept the `{row[0]: (row[1], row[2]) ...}` dict comprehension.
+
+5. **Overlapping legend and `-0.0%` label in Step 2 charts**
+   - **What was wrong**: In `docs/charts/store_orders_vs_breakeven.png`, the bottom-right legend overlapped the `SHYD00`/`SHYD02` markers; in `docs/charts/weekly_lift_ci.png`, Week 8 (`-0.029%`) rendered as `-0.0%`; and `analysis/unit_economics.py` had a dead `if False` loop.
+   - **How it was found**: Visually inspected every generated PNG chart and reviewed `analysis/unit_economics.py`.
+   - **How it was fixed**: Moved the store chart legend above the plot (`bbox_to_anchor=(0.5, 1.09)`), formatted near-zero values as `0.0%`, and removed the dead loop.
