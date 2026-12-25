@@ -270,6 +270,10 @@ def _make_charts(summary_df, weekly_df, chart_dir):
     plt.close(fig)
 
 
+def _fmt_p(p):
+    return "<0.0001" if p < 0.0001 else f"{p:.4f}"
+
+
 def _write_report(n_free, n_ctrl, srm_stat, srm_p, summary_df, weekly_df, fade):
     """Write docs/experiment.md from computed results."""
     m = summary_df.set_index("metric")
@@ -307,7 +311,7 @@ def _write_report(n_free, n_ctrl, srm_stat, srm_p, summary_df, weekly_df, fade):
         r = m.loc[key]
         lines.append(
             f"| {label} | {r['free_mean']:.4f} | {r['control_mean']:.4f} | "
-            f"{r['diff']:+.4f} | [{r['ci_low']:+.4f}, {r['ci_high']:+.4f}] | {r['p_value']:.4f} |"
+            f"{r['diff']:+.4f} | [{r['ci_low']:+.4f}, {r['ci_high']:+.4f}] | {_fmt_p(r['p_value'])} |"
         )
 
     lines += [
@@ -318,8 +322,8 @@ def _write_report(n_free, n_ctrl, srm_stat, srm_p, summary_df, weekly_df, fade):
         "",
         "| Metric | Raw Diff | CUPED Diff | CUPED p-value | Variance Reduction |",
         "|---|---:|---:|---:|---:|",
-        f"| All orders / user | {m.loc['all_orders', 'diff']:+.4f} | {m.loc['all_orders_cuped', 'diff']:+.4f} | {m.loc['all_orders_cuped', 'p_value']:.5f} | {100*m.loc['all_orders_cuped', 'var_reduction']:.1f}% |",
-        f"| Total CM0 / user | {m.loc['all_cm0', 'diff']:+.4f} | {m.loc['all_cm0_cuped', 'diff']:+.4f} | {m.loc['all_cm0_cuped', 'p_value']:.4f} | {100*m.loc['all_cm0_cuped', 'var_reduction']:.1f}% |",
+        f"| All orders / user | {m.loc['all_orders', 'diff']:+.4f} | {m.loc['all_orders_cuped', 'diff']:+.4f} | {_fmt_p(m.loc['all_orders_cuped', 'p_value'])} | {100*m.loc['all_orders_cuped', 'var_reduction']:.1f}% |",
+        f"| Total CM0 / user | {m.loc['all_cm0', 'diff']:+.4f} | {m.loc['all_cm0_cuped', 'diff']:+.4f} | {_fmt_p(m.loc['all_cm0_cuped', 'p_value'])} | {100*m.loc['all_cm0_cuped', 'var_reduction']:.1f}% |",
         "",
         "- **Why CUPED does nothing for night metrics**: Night delivery did not exist before launch (`2026-09-28`), so pre-launch night orders and night `CM0` are `0` for every user (`Var(X) = 0`).",
         "",

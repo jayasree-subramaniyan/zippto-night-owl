@@ -17,6 +17,24 @@ def fmt_inr(val):
     return f"{sign}₹{av:,.2f}"
 
 
+def fmt_p(p):
+    """Format p-values, showing tiny values below 0.0001 as '<0.0001'."""
+    if pd.isna(p):
+        return "—"
+    return "<0.0001" if p < 0.0001 else f"{p:.4f}"
+
+
+def load_decision_outputs(outputs_dir="outputs"):
+    """Load summary tables needed by the Decision tab."""
+    base = pathlib.Path(outputs_dir)
+    return {
+        "by_band": pd.read_csv(base / "margin_by_band.csv").set_index("hour_band"),
+        "stores": pd.read_csv(base / "night_store_economics.csv"),
+        "city_split": pd.read_csv(base / "city_fee_split.csv").set_index(["period", "city"]),
+        "day_beh": pd.read_csv(base / "day_behaviour.csv"),
+    }
+
+
 def assign_hour_band(hour):
     """Map IST hour (0-23) to one of the 5 hour bands."""
     if hour < 4:

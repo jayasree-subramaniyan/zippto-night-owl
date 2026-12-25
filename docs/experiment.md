@@ -14,8 +14,8 @@ Fixed store cost is excluded from user-level margin (`CM0`) because it does not 
 | Metric | Free Delivery | Control | Diff (Free - Ctrl) | 95% CI | p-value |
 |---|---:|---:|---:|---|---:|
 | **Total CM0 / user (Primary)** | 364.3706 | 371.8357 | -7.4650 | [-13.7720, -1.1580] | 0.0204 |
-| Night CM0 / user | 27.8211 | 40.2984 | -12.4774 | [-14.1554, -10.7993] | 0.0000 |
-| Night orders / user | 0.7467 | 0.6501 | +0.0966 | [+0.0670, +0.1262] | 0.0000 |
+| Night CM0 / user | 27.8211 | 40.2984 | -12.4774 | [-14.1554, -10.7993] | <0.0001 |
+| Night orders / user | 0.7467 | 0.6501 | +0.0966 | [+0.0670, +0.1262] | <0.0001 |
 | Night conversion | 0.2153 | 0.2118 | +0.0035 | [-0.0043, +0.0114] | 0.3773 |
 | Day orders / user | 3.4539 | 3.4213 | +0.0326 | [-0.0260, +0.0912] | 0.2752 |
 | All orders / user | 4.2006 | 4.0714 | +0.1292 | [+0.0635, +0.1949] | 0.0001 |
@@ -28,7 +28,7 @@ Fixed store cost is excluded from user-level margin (`CM0`) because it does not 
 
 | Metric | Raw Diff | CUPED Diff | CUPED p-value | Variance Reduction |
 |---|---:|---:|---:|---:|
-| All orders / user | +0.1292 | +0.1334 | 0.00000 | 32.3% |
+| All orders / user | +0.1292 | +0.1334 | <0.0001 | 32.3% |
 | Total CM0 / user | -7.4650 | -6.2603 | 0.0213 | 28.7% |
 
 - **Why CUPED does nothing for night metrics**: Night delivery did not exist before launch (`2026-09-28`), so pre-launch night orders and night `CM0` are `0` for every user (`Var(X) = 0`).

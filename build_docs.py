@@ -450,6 +450,9 @@ Live URL: [{DASHBOARD_URL}]({DASHBOARD_URL})
         f"Pre-launch balance: orders/user {exp.loc['pre_orders', 'free_mean']:.3f} vs {exp.loc['pre_orders', 'control_mean']:.3f} (p = {s['pre_orders_p']:.3f}); "
         f"GMV/user Rs {exp.loc['pre_gmv', 'free_mean']:.2f} vs Rs {exp.loc['pre_gmv', 'control_mean']:.2f} (p = {exp.loc['pre_gmv', 'p_value']:.3f})."
     )
+    def _fmt_p(p):
+        return "<0.0001" if p < 0.0001 else f"{p:.4f}"
+
     exp_rows = []
     for k, lbl in [
         ("night_conv", "Night conversion"),
@@ -462,11 +465,11 @@ Live URL: [{DASHBOARD_URL}]({DASHBOARD_URL})
         ("all_cm0", "Total CM0 / user (Primary)"),
     ]:
         r = exp.loc[k]
-        exp_rows.append([lbl, f"{r['free_mean']:.4f}", f"{r['control_mean']:.4f}", f"{r['diff']:+.4f}", f"[{r['ci_low']:+.4f}, {r['ci_high']:+.4f}]", f"{r['p_value']:.4f}"])
+        exp_rows.append([lbl, f"{r['free_mean']:.4f}", f"{r['control_mean']:.4f}", f"{r['diff']:+.4f}", f"[{r['ci_low']:+.4f}, {r['ci_high']:+.4f}]", _fmt_p(r["p_value"])])
     table(["Metric", "Free", "Control", "Diff", "95% CI", "p-value"], exp_rows, [46, 22, 22, 22, 46, 24])
 
     w_rows = [
-        [idx, f"{r['free_mean']:.4f}", f"{r['control_mean']:.4f}", f"{r['lift_pct']:+.2f}%", f"[{r['lift_ci_low']:+.1f}%, {r['lift_ci_high']:+.1f}%]", f"{r['p_value']:.4f}"]
+        [idx, f"{r['free_mean']:.4f}", f"{r['control_mean']:.4f}", f"{r['lift_pct']:+.2f}%", f"[{r['lift_ci_low']:+.1f}%, {r['lift_ci_high']:+.1f}%]", _fmt_p(r["p_value"])]
         for idx, r in weekly.iterrows()
     ]
     table(["Period", "Free", "Control", "Lift %", "95% CI", "p-value"], w_rows, [28, 24, 24, 24, 52, 30])
@@ -476,18 +479,19 @@ Live URL: [{DASHBOARD_URL}]({DASHBOARD_URL})
     )
     img(ROOT / "docs" / "charts" / "weekly_lift_ci.png", w=160)
 
-    # PAGE 8-10: M5 Live Dashboard & 7 Light-Theme Screenshots (2 per page, no orphan headings)
+    # PAGE 8-11: M5 Live Dashboard & 8 Light-Theme Screenshots (2 per page, no orphan headings)
     pdf.add_page()
-    h1("M5. Interactive Dashboard (Live Light-Theme Screenshots)")
+    h1("M5. Interactive Dashboard (8-Tab Light Theme)")
     p(f"Live Dashboard URL: {DASHBOARD_URL}")
     for idx, (cap, fname) in enumerate([
-        ("Tab 1: Overview", "tab1_overview.png"),
-        ("Tab 2: Night P&L", "tab2_night_pnl.png"),
-        ("Tab 3: Stores", "tab3_stores.png"),
-        ("Tab 4: What-if (Recommended Plan)", "tab4_what_if.png"),
-        ("Tab 5: Experiment", "tab5_experiment.png"),
-        ("Tab 6: Forecast", "tab6_forecast.png"),
-        ("Tab 7: Drill-down", "tab7_drilldown.png"),
+        ("Tab 1: Decision", "tab1_decision.png"),
+        ("Tab 2: Overview", "tab2_overview.png"),
+        ("Tab 3: Night P&L", "tab3_night_pnl.png"),
+        ("Tab 4: Stores", "tab4_stores.png"),
+        ("Tab 5: What-if (Recommended Plan)", "tab5_what_if.png"),
+        ("Tab 6: Experiment", "tab6_experiment.png"),
+        ("Tab 7: Forecast", "tab7_forecast.png"),
+        ("Tab 8: Drill-down", "tab8_drilldown.png"),
     ]):
         if idx in (2, 4, 6):
             pdf.add_page()
@@ -509,7 +513,7 @@ Live URL: [{DASHBOARD_URL}]({DASHBOARD_URL})
     h1("Bonus Analyses & Limitations")
     h2("A. Do Night Users Order More in the Day Too?")
     db_rows = [
-        [r.metric, f"{r.adopters_mean:.3f}", f"{r.others_mean:.3f}", f"{r.diff:+.3f}", f"[{r.ci_low:+.3f}, {r.ci_high:+.3f}]", f"{r.p_value:.3f}"]
+        [r.metric, f"{r.adopters_mean:.3f}", f"{r.others_mean:.3f}", f"{r.diff:+.3f}", f"[{r.ci_low:+.3f}, {r.ci_high:+.3f}]", _fmt_p(r.p_value)]
         for r in d["day_beh"].itertuples()
     ]
     table(["Metric", "Adopters (8,968)", "Others (33,032)", "Diff", "95% CI", "p-value"], db_rows, [46, 28, 28, 20, 38, 22])

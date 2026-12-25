@@ -70,6 +70,20 @@ def test_apply_recommended_plan(data):
     assert wi["projected_profit"] == pytest.approx(66647.51, abs=600.0)
 
 
+def test_decision_tab_loads_in_apptest():
+    import pathlib
+    from streamlit.testing.v1 import AppTest
+
+    app_path = pathlib.Path(__file__).resolve().parent.parent / "app.py"
+    at = AppTest.from_file(app_path, default_timeout=30)
+    at.run()
+    assert not at.exception
+    assert len(at.tabs) == 8
+    assert at.tabs[0].label == "Decision"
+    # Verify Decision tab has 4 city cards + 4 headline metrics (8 metrics total on Decision tab)
+    assert len(at.tabs[0].metric) == 8
+
+
 def test_store_performance_and_what_if(data):
     orders, stores = data
     post = m.filter_orders(orders, m.CITY_ORDER, m.BAND_ORDER, list(range(9, 17)), ["free_delivery", "control"])
