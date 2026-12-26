@@ -109,12 +109,16 @@ def load_orders(app_data_dir="app_data"):
     df["hour_band"] = df["hour"].map(assign_hour_band)
     df["date"] = df["created_ist"].str.slice(0, 10)
     days = (pd.to_datetime(df["date"]) - LAUNCH_START).dt.days
-    df["week"] = (days // 7 + 1).astype(int)
+    df["week"] = (days // 7 + 1).astype("int16")
     df["week_label"] = df["week"].map(week_label_for)
     df["net_gmv"] = df["gmv"] - df["refund"]
     df["cm0"] = df["net_revenue"] - df["rider_cost"] - df["packaging"]
     df["cm"] = df["cm0"] - df["store_cost"]
     df["on_time"] = df["delivered_minutes"] <= df["promised_minutes"]
+    for col in ("city", "store_id", "band", "experiment_group", "hour_band", "week_label"):
+        df[col] = df[col].astype("category")
+    # Keep date ordered (YYYY-MM-DD sorts chronologically) so .min()/.max() work.
+    df["date"] = pd.Categorical(df["date"], categories=sorted(df["date"].unique()), ordered=True)
     return df
 
 
