@@ -83,11 +83,15 @@ NAV_ITEMS = [
     ("Experiment", ":material/science:"),
     ("Records", ":material/table_view:"),
 ]
-LABEL_TO_PAGE = {f"{icon} {name}": name for name, icon in NAV_ITEMS}
 PAGE_TO_LABEL = {name: f"{icon} {name}" for name, icon in NAV_ITEMS}
 
-if "nav_pills_widget" not in st.session_state:
-    st.session_state["nav_pills_widget"] = PAGE_TO_LABEL[st.session_state["nav_page"]]
+# Detect phone browser from User-Agent header to collapse Filters by default on mobile.
+_ua = ""
+try:
+    _ua = (st.context.headers.get("User-Agent") or "").lower()
+except Exception:
+    _ua = ""
+IS_PHONE = any(k in _ua for k in ("iphone", "android", "mobile"))
 
 # --- TOP NAVIGATION BAR ---
 with st.container(key="topnav"):
@@ -99,14 +103,14 @@ with st.container(key="topnav"):
             unsafe_allow_html=True,
         )
     with bar_r:
-        picked = st.pills(
+        st.radio(
             "Navigation",
-            [PAGE_TO_LABEL[name] for name, _ in NAV_ITEMS],
+            [name for name, _ in NAV_ITEMS],
+            format_func=lambda p: PAGE_TO_LABEL[p],
+            horizontal=True,
             label_visibility="collapsed",
-            key="nav_pills_widget",
+            key="nav_page",
         )
-        if picked:
-            st.session_state["nav_page"] = LABEL_TO_PAGE[picked]
     with bar_t:
         st.toggle("Dark mode", key="dark_mode")
 
@@ -119,8 +123,7 @@ main_col, right_col = st.columns([3, 1], gap="large")
 with right_col:
     with st.container(key="filters"):
         if filter_active_page:
-            with st.container(border=True):
-                st.markdown("**:material/filter_alt: Filters**")
+            with st.expander(":material/filter_alt: Filters", expanded=not IS_PHONE):
                 st.button("Reset Filters", on_click=reset_filters, width="stretch")
 
                 if st.checkbox("All cities", key="all_cities"):
@@ -142,10 +145,10 @@ with right_col:
                 else:
                     sel_groups = st.multiselect("Pick groups", ALL_GROUPS, key="sel_groups")
 
-                city_txt = "All cities" if len(sel_cities) == len(ALL_CITIES) else (", ".join(sel_cities) or "None")
-                band_txt = "All bands" if len(sel_bands) == len(ALL_BANDS) else (", ".join(sel_bands) or "None")
-                grp_txt = "All groups" if len(sel_groups) == len(ALL_GROUPS) else (", ".join(sel_groups) or "None")
-                st.caption(f"Selected: {city_txt} | {band_txt} | W{w_start}–W{w_end} | {grp_txt}")
+            city_txt = "All cities" if len(sel_cities) == len(ALL_CITIES) else (", ".join(sel_cities) or "None")
+            band_txt = "All bands" if len(sel_bands) == len(ALL_BANDS) else (", ".join(sel_bands) or "None")
+            grp_txt = "All groups" if len(sel_groups) == len(ALL_GROUPS) else (", ".join(sel_groups) or "None")
+            st.caption(f"Selected: {city_txt} | {band_txt} | W{w_start}–W{w_end} | {grp_txt}")
         else:
             sel_cities = st.session_state.get("sel_cities", ALL_CITIES)
             sel_bands = st.session_state.get("sel_bands", ALL_BANDS)
@@ -163,8 +166,10 @@ filtered = m.filter_orders(orders_all, sel_cities, sel_bands, sel_weeks, sel_gro
 
 # --- MAIN PAGE CONTENT ---
 with main_col:
+    st.caption(f"You are here: {page}")
     if page == "Home":
-        st.title("Is night delivery making money?")
+        st.title("Home")
+        st.subheader("Is night delivery making money?")
         cs = dec["city_split"]
         st_all = dec["stores"]
         night_band = dec["by_band"].loc["night"]
@@ -201,7 +206,6 @@ with main_col:
 
         def _go_to(target):
             st.session_state["nav_page"] = target
-            st.session_state["nav_pills_widget"] = PAGE_TO_LABEL[target]
 
         q1, q2, q3 = st.columns(3)
         q1.button(":material/payments: Open Economics", width="stretch", on_click=_go_to, args=("Economics",))
@@ -212,21 +216,21 @@ with main_col:
         with e1:
             st.markdown("**1. Store cost flips night negative**")
             fig_e1 = go.Figure(go.Bar(x=["Pre-Store", "Store Cost", "Net Margin"], y=[night_band["cm0"], -night_band["store_cost"], night_band["cm"]], marker_color=[t["green"], t["red"], t["red"]], text=[fmt_inr(night_band["cm0"]), fmt_inr(-night_band["store_cost"]), fmt_inr(night_band["cm"])], textposition="outside"))
-            fig_e1.update_layout(height=210, margin=dict(t=20, b=20, l=10, r=10), yaxis_title="₹ / order", yaxis_range=[-95, 78])
-            st.plotly_chart(th.apply_plotly_theme(fig_e1, dark_mode), width="stretch")
+            fig_e1.update_layout(height=220, margin=dict(t=24, b=28, l=50, r=12), yaxis_title="₹ / order", yaxis_range=[-95, 78])
+            st.plotly_chart(th.apply_plotly_theme(fig_e1, dark_mode), width="stretch", theme=None)
         with e2:
             st.markdown("**2. Free-delivery lift faded to 0%**")
             w_only = exp_weekly[exp_weekly["period"].str.startswith("week_")].copy()
             fig_e2 = go.Figure(go.Scatter(x=[f"W{i}" for i in range(1, 9)], y=w_only["lift_pct"], mode="lines+markers", line=dict(color=t["night"], width=2.5)))
             fig_e2.add_hline(y=0, line_dash="dash", line_color=t["muted"])
-            fig_e2.update_layout(height=210, margin=dict(t=20, b=20, l=10, r=10), yaxis_title="Lift (%)")
-            st.plotly_chart(th.apply_plotly_theme(fig_e2, dark_mode), width="stretch")
+            fig_e2.update_layout(height=220, margin=dict(t=24, b=28, l=50, r=12), yaxis_title="Lift (%)")
+            st.plotly_chart(th.apply_plotly_theme(fig_e2, dark_mode), width="stretch", theme=None)
         with e3:
             st.markdown("**3. No daytime habit spillover**")
             db_chg = dec["day_beh"].iloc[2]
             fig_e3 = go.Figure(go.Bar(x=["Night Adopters", "Non-Adopters"], y=[db_chg["adopters_mean"], db_chg["others_mean"]], marker_color=[t["night"], t["day"]], text=[f"{db_chg['adopters_mean']:+.3f}", f"{db_chg['others_mean']:+.3f}"], textposition="outside"))
-            fig_e3.update_layout(height=210, margin=dict(t=20, b=20, l=10, r=10), yaxis_title="Day order change", yaxis_range=[-0.05, 0.07])
-            st.plotly_chart(th.apply_plotly_theme(fig_e3, dark_mode), width="stretch")
+            fig_e3.update_layout(height=220, margin=dict(t=24, b=28, l=54, r=12), yaxis_title="Day order change", yaxis_range=[-0.05, 0.07])
+            st.plotly_chart(th.apply_plotly_theme(fig_e3, dark_mode), width="stretch", theme=None)
 
         st.caption("Main risk: Mumbai lost -₹2,862.48 in W5–8 at 93.1% retention; pausing Gurugram/Hyderabad could affect multi-band users (untested).")
         with st.expander("How calculated"):
@@ -269,7 +273,7 @@ with main_col:
             if not trends.empty:
                 tm = st.selectbox("Weekly Trend Metric", [("orders", "Orders"), ("gmv", "GMV (₹)"), ("net_gmv", "Net GMV (₹)"), ("aov", "AOV (₹)"), ("margin_per_order", "Margin per Order (₹)"), ("repeat_rate", "Repeat Rate (%)"), ("on_time_pct", "On-time %")], format_func=lambda x: x[1])
                 fig = px.line(trends, x="week_label", y=tm[0], color="band", color_discrete_map={"night": t["night"], "day": t["day"]}, markers=True, title=f"Weekly {tm[1]}: Night vs. Day", labels={"week_label": "Week", tm[0]: tm[1], "band": "Band"})
-                st.plotly_chart(th.apply_plotly_theme(fig, dark_mode), width="stretch")
+                st.plotly_chart(th.apply_plotly_theme(fig, dark_mode), width="stretch", theme=None)
             with st.expander("How calculated"):
                 st.write("Computed on delivered orders matching the right-panel filters.")
 
@@ -286,23 +290,24 @@ with main_col:
                 with c1:
                     if wf:
                         fig_wf = go.Figure(go.Waterfall(
-                            x=["Net Rev", "Rider", "Pack", "Pre-Store", "Store", "Net Margin"],
+                            x=["Net Rev", "Rider", "Pack", "Pre-Store", "Store", "Margin"],
                             measure=["absolute", "relative", "relative", "total", "relative", "total"],
                             y=[wf["net_revenue"], -wf["rider_cost"], -wf["packaging"], 0, -wf["store_cost"], 0],
                             increasing=dict(marker_color=t["green"]), decreasing=dict(marker_color=t["red"]), totals=dict(marker_color=t["night"]),
                             text=[fmt_inr(wf["net_revenue"]), fmt_inr(-wf["rider_cost"]), fmt_inr(-wf["packaging"]), fmt_inr(wf["cm0"]), fmt_inr(-wf["store_cost"]), fmt_inr(wf["cm"])],
                             textposition="outside",
                         ))
-                        fig_wf.update_layout(title="Night Order Margin Waterfall (₹ / order)", yaxis_title="INR (₹)", margin=dict(t=45, b=30, l=20, r=20))
+                        fig_wf.update_layout(title="Night Order Margin Waterfall (₹ / order)", yaxis_title="INR (₹)", margin=dict(t=45, b=36, l=64, r=16))
                         fig_wf.update_xaxes(tickangle=0, tickfont=dict(size=10))
-                        st.plotly_chart(th.apply_plotly_theme(fig_wf, dark_mode), width="stretch", config={"displayModeBar": False})
+                        st.plotly_chart(th.apply_plotly_theme(fig_wf, dark_mode), width="stretch", theme=None, config={"displayModeBar": False})
                     else:
                         st.warning("No night orders in selection.")
                 with c2:
                     if not hm.empty:
-                        fig_hm = px.imshow(hm, text_auto=".2f", color_continuous_scale=[t["red"], "#FEF3C7", t["green"]], color_continuous_midpoint=0, labels={"x": "Hour Band", "y": "City", "color": "Margin (₹)"}, title="Margin per Order (₹): City × Hour Band")
-                        fig_hm.update_xaxes(tickangle=0, tickmode="array", tickvals=list(hm.columns), ticktext=["Night", "Morn", "Aftn", "Eve", "Late"][: len(hm.columns)])
-                        st.plotly_chart(th.apply_plotly_theme(fig_hm, dark_mode), width="stretch")
+                        fig_hm = px.imshow(hm, text_auto=".2f", color_continuous_scale=[t["red"], "#FEF3C7", t["green"]], color_continuous_midpoint=0, labels={"x": "Hour Band", "y": "City", "color": "Margin (₹)"}, title="Margin / Order (₹): City × Band")
+                        fig_hm.update_layout(coloraxis_colorbar=dict(thickness=10, len=0.75), margin=dict(t=45, b=36, l=64, r=4))
+                        fig_hm.update_xaxes(tickangle=0, tickfont=dict(size=9), tickmode="array", tickvals=list(hm.columns), ticktext=["Night", "Morn", "Aftn", "Eve", "Late"][: len(hm.columns)])
+                        st.plotly_chart(th.apply_plotly_theme(fig_hm, dark_mode), width="stretch", theme=None, config={"displayModeBar": False})
                 st.caption("Store cost is allocated at the city's 8-week average per night order.")
                 with st.expander("How calculated"):
                     st.write("`Net revenue = 0.22*(GMV - discount) + delivery_fee`. `Net margin = net_revenue - rider - packaging - store_cost`.")
@@ -330,8 +335,8 @@ with main_col:
                         fig_st.add_bar(y=prof_df["store_id"], x=prof_df["orders_per_night"], orientation="h", marker_color=t["green"], name="Profitable now")
                     fig_st.add_scatter(y=st_df["store_id"], x=st_df["breakeven_per_night"], mode="markers", marker=dict(size=10, color=t["day"], symbol="circle"), name="Current BE / Night")
                     fig_st.add_scatter(y=st_df["store_id"], x=st_df["fee_be"], mode="markers", marker=dict(size=10, color=t["night"], symbol="diamond"), name="With ₹25 Fee BE / Night")
-                    fig_st.update_layout(title="Night Store Volume vs. Break-Even", xaxis_title="Orders / Night", yaxis_title="Store", yaxis=dict(categoryorder="array", categoryarray=st_df["store_id"].tolist()[::-1]), height=480)
-                    st.plotly_chart(th.apply_plotly_theme(fig_st, dark_mode), width="stretch")
+                    fig_st.update_layout(title="Night Store Volume vs. Break-Even", xaxis_title="Orders / Night", yaxis_title="Store", yaxis=dict(categoryorder="array", categoryarray=st_df["store_id"].tolist()[::-1]), height=500, legend=dict(orientation="h", yanchor="top", y=-0.15, xanchor="center", x=0.5), margin=dict(t=45, b=60, l=72, r=16))
+                    st.plotly_chart(th.apply_plotly_theme(fig_st, dark_mode), width="stretch", theme=None)
 
                     s_disp = st_df[["store_id", "city", "orders", "orders_per_night", "breakeven_per_night", "fee_be", "avg_cm0", "actual_store_cost", "profit"]].copy()
                     s_disp["orders"] = s_disp["orders"].map(lambda x: f"{x:,}")
@@ -407,7 +412,7 @@ with main_col:
             fig_be = px.line(curves, x="retention_pct", y="profit", color="city", color_discrete_map={"Bengaluru": t["green"], "Mumbai": t["day"], "Gurugram": t["accent"], "Hyderabad": t["red"]}, markers=True, title="8-Week City Profit vs. Demand Retained (50%–110%)", labels={"retention_pct": "Demand Retained (%)", "profit": "8-Week Profit (₹)", "city": "City"})
             fig_be.add_hline(y=0, line_dash="dash", line_color=t["muted"])
             fig_be.add_vline(x=cur_ret, line_dash="dot", line_color=t["night"], annotation_text=f"Slider: {cur_ret:.1f}%")
-            st.plotly_chart(th.apply_plotly_theme(fig_be, dark_mode), width="stretch")
+            st.plotly_chart(th.apply_plotly_theme(fig_be, dark_mode), width="stretch", theme=None)
             with st.expander("How calculated"):
                 st.write("Solves `orders * retention * control_margin_before_store_cost - (4 * 56 * store_cost) = 0` per city.")
 
@@ -419,8 +424,8 @@ with main_col:
             fig_fc.add_bar(x=fc_city["city"], y=fc_city["full_per_store"], marker_color=t["night"], name="Full Demand (100%)")
             fig_fc.add_bar(x=fc_city["city"], y=fc_city["retained_per_store"], marker_color=t["day"], name="At 93.1% Retention")
             fig_fc.add_scatter(x=fc_city["city"], y=fc_city["fee_be"] if "fee_be" in fc_city else fc_city["fee_breakeven"], mode="markers", marker=dict(size=12, color=t["red"], symbol="diamond"), name="₹25 Fee Break-Even")
-            fig_fc.update_layout(barmode="group", title="4-Week Forecast: Full vs. 93.1% Retention vs. ₹25 Break-Even", yaxis_title="Orders / Store / Night", xaxis_title="City")
-            st.plotly_chart(th.apply_plotly_theme(fig_fc, dark_mode), width="stretch")
+            fig_fc.update_layout(barmode="group", title="4-Week Forecast vs. ₹25 Break-Even", yaxis_title="Orders / Store / Night", xaxis_title="City", legend=dict(orientation="h", yanchor="top", y=-0.18, xanchor="center", x=0.5), margin=dict(t=45, b=64, l=56, r=16))
+            st.plotly_chart(th.apply_plotly_theme(fig_fc, dark_mode), width="stretch", theme=None)
 
             fc_disp = fc_city[["city", "full_orders_per_day", "full_per_store", "retained_per_store", "fee_breakeven", "full_status", "retained_status"]].copy()
             for c in ("full_orders_per_day", "full_per_store", "retained_per_store", "fee_breakeven"):
@@ -463,7 +468,7 @@ with main_col:
         fig_exp = go.Figure(go.Scatter(x=[f"W{i}" for i in range(1, 9)], y=w_only["lift_pct"], error_y=dict(type="data", symmetric=False, array=w_only["lift_ci_high"] - w_only["lift_pct"], arrayminus=w_only["lift_pct"] - w_only["lift_ci_low"]), mode="lines+markers", line=dict(color=t["night"], width=2.5)))
         fig_exp.add_hline(y=0, line_dash="dash", line_color=t["muted"])
         fig_exp.update_layout(title="Weekly Free-Delivery Lift in Night Orders / User (95% CI)", yaxis_title="Lift (%)", xaxis_title="Week")
-        st.plotly_chart(th.apply_plotly_theme(fig_exp, dark_mode), width="stretch")
+        st.plotly_chart(th.apply_plotly_theme(fig_exp, dark_mode), width="stretch", theme=None)
         with st.expander("How calculated"):
             st.write("Welch t-test on assigned users (`N = 42,000`), delta-method CI for AOV, and CUPED using pre-launch baselines.")
 

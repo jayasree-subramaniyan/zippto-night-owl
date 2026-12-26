@@ -1,9 +1,7 @@
 /* Minimal warm web-app styling for Night Owl (uses variables from dashboard/theme.py) */
 
-/* Hide Streamlit sidebar and default top chrome (keep sidebar collapse control if present) */
-[data-testid="stSidebar"] {
-    display: none !important;
-}
+/* Hide Streamlit sidebar and default top chrome */
+[data-testid="stSidebar"],
 [data-testid="stHeader"],
 [data-testid="stToolbar"],
 [data-testid="stDecoration"] {
@@ -25,19 +23,25 @@
     max-width: 1320px;
     overflow: visible !important;
 }
-/* Ensure ancestors between scroll container and sticky elements don't clip sticky */
 [data-testid="stMain"] [data-testid="stVerticalBlock"],
 [data-testid="stMain"] [data-testid="stLayoutWrapper"],
 [data-testid="stMain"] [data-testid="stHorizontalBlock"],
 [data-testid="stMain"] [data-testid="stColumn"] {
     overflow: visible !important;
 }
-/* Collapse empty style-injection containers so topnav sits flush at top: 0 */
 [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]:has(style):not(:has(h1, h2, h3, p, button, div.owl-table-wrap, div.owl-card)) {
     display: none !important;
 }
-h1, h2, h3, h4, p, label {
-    color: var(--text);
+
+/* Explicit theme colours for all text, headings, lists, metrics, and captions */
+h1, h2, h3, h4, p, li, label,
+[data-testid="stMarkdownContainer"] *,
+[data-testid="stWidgetLabel"] *,
+[data-testid="stMetricLabel"] *,
+[data-testid="stMetricValue"] *,
+[data-testid="stCheckbox"] *,
+[data-testid="stRadio"] * {
+    color: var(--text) !important;
 }
 [data-testid="stCaptionContainer"] *, .stCaption {
     color: var(--muted) !important;
@@ -46,7 +50,7 @@ a {
     color: var(--accent) !important;
 }
 
-/* Sticky top navigation bar (compact 56-64px, solid opaque bg in Light & Dark mode) */
+/* Sticky top navigation bar on desktop */
 [data-testid="stLayoutWrapper"]:has(> .st-key-topnav) {
     position: sticky !important;
     top: 0 !important;
@@ -64,11 +68,6 @@ a {
     margin-left: -1.5rem !important;
     margin-right: -1.5rem !important;
     margin-bottom: 16px !important;
-    min-height: 56px;
-    max-height: 64px;
-    display: flex !important;
-    flex-direction: column;
-    justify-content: center;
 }
 .st-key-topnav [data-testid="stHorizontalBlock"] {
     align-items: center !important;
@@ -89,95 +88,108 @@ a {
 .owl-brand-name {
     font-size: 1.08rem;
     font-weight: 700;
-    color: var(--text);
+    color: var(--text) !important;
     line-height: 1;
 }
 
-/* Sticky filter panel on desktop (measured nav height 57px + 16px gap = 73px) */
-[data-testid="stLayoutWrapper"]:has(> .st-key-filters) {
-    position: sticky !important;
-    top: 73px !important;
-    align-self: flex-start !important;
-    max-height: calc(100vh - 89px) !important;
-    overflow-y: auto !important;
-}
-.st-key-filters {
-    max-height: calc(100vh - 89px) !important;
-    overflow-y: auto !important;
-}
-
-/* Navigation pills: single horizontally-scrollable row, 36px height, light amber active pill */
-.st-key-topnav [data-testid="stButtonGroup"] > div,
-.st-key-topnav [data-testid="stPills"] > div,
-[data-testid="stButtonGroup"] > div,
-[data-testid="stPills"] > div {
+/* Horizontal st.radio styled as tabs (no radio circle, solid accent active tab) */
+.st-key-topnav [data-testid="stRadio"] > div[role="radiogroup"] {
     display: flex !important;
+    flex-direction: row !important;
     flex-wrap: nowrap !important;
-    overflow-x: auto !important;
     gap: 6px !important;
-    scrollbar-width: none;
+    align-items: center !important;
 }
-.st-key-topnav [data-testid="stButtonGroup"] > div::-webkit-scrollbar,
-.st-key-topnav [data-testid="stPills"] > div::-webkit-scrollbar {
-    display: none;
-}
-[data-testid="stButtonGroup"] button,
-[data-testid="stPills"] button {
-    height: 36px !important;
-    min-height: 36px !important;
+.st-key-topnav [data-testid="stRadio"] label {
+    margin: 0 !important;
+    padding: 6px 12px !important;
     border-radius: 999px !important;
     border: 1px solid var(--border) !important;
     background-color: var(--card) !important;
     color: var(--text) !important;
     white-space: nowrap !important;
-    flex: 0 0 auto !important;
-    font-size: 0.82rem !important;
-    padding: 0 12px !important;
-    display: inline-flex !important;
-    align-items: center !important;
+    cursor: pointer !important;
+    justify-content: center !important;
 }
-[data-testid="stButtonGroup"] button[aria-selected="true"],
-[data-testid="stButtonGroup"] button[aria-pressed="true"],
-[data-testid="stButtonGroup"] button[kind="pillsActive"],
-[data-testid="stPills"] button[aria-selected="true"],
-[data-testid="stPills"] button[kind="pillsActive"] {
-    background-color: var(--pill-active) !important;
+.st-key-topnav [data-testid="stRadio"] label > div > div:first-child {
+    display: none !important;
+}
+.st-key-topnav [data-testid="stRadio"] label[data-selected="true"],
+.st-key-topnav [data-testid="stRadio"] label:has(input:checked) {
+    background-color: var(--accent) !important;
     border-color: var(--accent) !important;
-    color: var(--text) !important;
-    font-weight: 600 !important;
+}
+.st-key-topnav [data-testid="stRadio"] label[data-selected="true"] *,
+.st-key-topnav [data-testid="stRadio"] label:has(input:checked) * {
+    color: var(--accent-text) !important;
+    font-weight: 700 !important;
 }
 
-/* Mobile (< 768px): horizontally scrollable nav, filters stack above content and are not sticky */
+/* Sticky filter panel on desktop */
+[data-testid="stLayoutWrapper"]:has(> .st-key-filters) {
+    position: sticky !important;
+    top: 74px !important;
+    align-self: flex-start !important;
+    max-height: calc(100vh - 90px) !important;
+    overflow-y: auto !important;
+}
+.st-key-filters {
+    max-height: calc(100vh - 90px) !important;
+    overflow-y: auto !important;
+}
+
+/* Phone (< 768px): non-sticky nav, logo+toggle row 1, 3x2 grid row 2, single-column stack */
 @media (max-width: 767px) {
     .block-container,
     [data-testid="stMainBlockContainer"] {
         padding-left: 0.75rem !important;
         padding-right: 0.75rem !important;
     }
-    [data-testid="stMain"] .st-key-topnav {
+    [data-testid="stLayoutWrapper"]:has(> .st-key-topnav),
+    .st-key-topnav {
+        position: static !important;
+        top: auto !important;
         padding: 8px 12px !important;
         margin-left: -0.75rem !important;
         margin-right: -0.75rem !important;
-        max-height: none;
-        overflow-x: auto !important;
     }
-    [data-testid="stMain"] .st-key-topnav [data-testid="stHorizontalBlock"] {
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        gap: 10px !important;
+    .st-key-topnav [data-testid="stHorizontalBlock"] {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
     }
-    [data-testid="stMain"] .st-key-topnav [data-testid="stColumn"] {
+    .st-key-topnav [data-testid="stColumn"]:nth-child(1) {
+        order: 1 !important;
+        flex: 1 1 auto !important;
         width: auto !important;
-        min-width: fit-content !important;
+        min-width: 0 !important;
+    }
+    .st-key-topnav [data-testid="stColumn"]:nth-child(3) {
+        order: 2 !important;
         flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
     }
-    [data-testid="stMain"] .st-key-topnav [data-testid="stButtonGroup"] > div,
-    [data-testid="stMain"] .st-key-topnav [data-testid="stPills"] > div {
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
+    .st-key-topnav [data-testid="stColumn"]:nth-child(2) {
+        order: 3 !important;
+        flex: 0 0 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
     }
-    /* Stack filters above main content on mobile and disable sticky */
-    [data-testid="stLayoutWrapper"]:has(> .st-key-topnav) + [data-testid="stLayoutWrapper"] [data-testid="stHorizontalBlock"] {
+    .st-key-topnav [data-testid="stRadio"] > div[role="radiogroup"] {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        width: 100% !important;
+    }
+    .st-key-topnav [data-testid="stRadio"] label {
+        width: 100% !important;
+        padding: 6px 4px !important;
+        font-size: 0.74rem !important;
+        text-align: center !important;
+    }
+    /* Only reverse the outer [main, filters] row so Filters stays on top, without reversing inner charts/buttons */
+    [data-testid="stHorizontalBlock"]:has(.st-key-filters) {
         display: flex !important;
         flex-direction: column-reverse !important;
     }
@@ -192,12 +204,15 @@ a {
 }
 
 /* 12px radius cards with thin border and soft shadow */
-div[data-testid="stMetric"] {
+div[data-testid="stMetric"],
+[data-testid="stVerticalBlockBorderWrapper"] {
     background-color: var(--card) !important;
     border: 1px solid var(--border) !important;
     border-radius: 12px !important;
-    padding: 14px 16px !important;
     box-shadow: var(--shadow) !important;
+}
+div[data-testid="stMetric"] {
+    padding: 14px 16px !important;
 }
 .owl-card {
     background-color: var(--card);
@@ -218,13 +233,47 @@ div[data-testid="stMetric"] {
 .owl-badge-prob { background-color: var(--amber-bg); color: var(--amber) !important; }
 .owl-badge-pause { background-color: var(--red-bg); color: var(--red) !important; }
 
-/* Remove all blue from Streamlit widgets, focus rings, sliders, checkboxes, tabs */
+/* Remove all blue from widgets, inputs, dropdowns, steppers, expanders, tabs */
 *:focus, *:focus-visible {
     outline-color: var(--accent) !important;
     box-shadow: none !important;
 }
+[data-testid="stSelectbox"] .react-aria-ComboBox [role="group"],
+[data-testid="stMultiSelect"] .react-aria-ComboBox [role="group"],
+[data-testid="stMultiSelectTagsContainer"] {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--border) !important;
+    border-radius: 8px !important;
+}
+[data-testid="stSelectbox"] .react-aria-ComboBox button,
+[data-testid="stMultiSelect"] .react-aria-ComboBox button {
+    background-color: transparent !important;
+    color: var(--text) !important;
+    border: none !important;
+}
+[data-testid="stSelectbox"] .react-aria-ComboBox svg,
+[data-testid="stMultiSelect"] .react-aria-ComboBox svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+[data-testid="stMultiSelect"] span[data-tag] {
+    background-color: var(--card-alt) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
+}
+[data-testid="stMultiSelect"] span[data-tag] * {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+}
+[data-testid="stSelectbox"] [data-baseweb="select"] *,
+[data-testid="stMultiSelect"] [data-baseweb="select"] * {
+    background-color: transparent !important;
+    color: var(--text) !important;
+}
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div,
 [data-baseweb="select"] > div,
-[data-baseweb="select"] > div > div,
 div[data-baseweb="input"] > div,
 input, textarea {
     background-color: var(--input-bg) !important;
@@ -257,7 +306,9 @@ li[role="option"] {
 li[role="option"]:hover, li[aria-selected="true"] {
     background-color: var(--card-alt) !important;
 }
-button[kind="secondary"], button[data-testid="stBaseButton-secondary"] {
+button[kind="secondary"], button[data-testid="stBaseButton-secondary"],
+button[data-testid="stNumberInputStepDown"],
+button[data-testid="stNumberInputStepUp"] {
     background-color: var(--card-alt) !important;
     color: var(--text) !important;
     border: 1px solid var(--border) !important;
@@ -265,15 +316,9 @@ button[kind="secondary"], button[data-testid="stBaseButton-secondary"] {
 }
 button[kind="primary"], button[data-testid="stBaseButton-primary"] {
     background-color: var(--accent) !important;
-    color: #FFFFFF !important;
+    color: var(--accent-text) !important;
     border-color: var(--accent) !important;
     border-radius: 8px !important;
-}
-button[data-testid="stNumberInputStepDown"],
-button[data-testid="stNumberInputStepUp"] {
-    background-color: var(--card-alt) !important;
-    color: var(--text) !important;
-    border-color: var(--border) !important;
 }
 details, [data-testid="stExpander"],
 details > summary, details[open] > summary,
@@ -302,7 +347,7 @@ div[data-testid="stMetricDelta"] {
     padding: 2px 6px;
 }
 
-/* Styled HTML tables */
+/* Styled HTML tables (wide tables scroll inside their own box) */
 .owl-table-wrap {
     overflow-x: auto;
     background-color: var(--card);

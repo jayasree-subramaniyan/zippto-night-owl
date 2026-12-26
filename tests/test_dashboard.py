@@ -97,10 +97,16 @@ def test_themes_and_breakeven_explorer(data):
     assert be_df.loc["Hyderabad", "breakeven_retention_pct"] > 160.0
 
     for dark in (False, True):
+        t = th.get_theme(dark)
+        assert th.contrast_ratio(t["text"], t["bg"]) >= 4.5
+        assert th.contrast_ratio(t["text"], t["card"]) >= 4.5
+        assert th.contrast_ratio(t["text"], t["card_alt"]) >= 4.5
+        assert th.contrast_ratio(t["muted"], t["card"]) >= 4.5
+        assert th.contrast_ratio(t["accent_text"], t["accent"]) >= 4.5
         css = th.css_vars_block(dark_mode=dark)
         assert "--bg:" in css
         fig = th.apply_plotly_theme(go.Figure(), dark_mode=dark)
-        assert fig.layout.paper_bgcolor == th.get_theme(dark)["card"]
+        assert fig.layout.paper_bgcolor == t["card"]
 
     app_path = pathlib.Path(__file__).resolve().parent.parent / "app.py"
     at = AppTest.from_file(app_path, default_timeout=30)
@@ -116,7 +122,6 @@ def test_planner_store_cost_matches_2300():
     app_path = pathlib.Path(__file__).resolve().parent.parent / "app.py"
     at = AppTest.from_file(app_path, default_timeout=30)
     at.session_state["nav_page"] = "Planner"
-    at.session_state["nav_pills_widget"] = ":material/tune: Planner"
     at.run()
     assert not at.exception
     assert at.number_input[0].value == 2300
